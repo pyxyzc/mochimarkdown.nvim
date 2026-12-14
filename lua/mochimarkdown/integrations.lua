@@ -43,6 +43,12 @@ function M.render_opts()
 		nested = false,
 		on = {
 			attach = track_filetype,
+			render = function(ctx)
+				require("mochimarkdown.image_preview").render(ctx.buf, true)
+			end,
+			clear = function(ctx)
+				require("mochimarkdown.image_preview").render(ctx.buf, false)
+			end,
 		},
 		sign = { enabled = false },
 		link = { wiki = { body = wiki_label } },

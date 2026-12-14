@@ -121,13 +121,28 @@ local function test_markdown_writing()
 	)
 	assert_equal(
 		1,
+		vim.fn.maparg("<leader>mv", "n", false, true).buffer,
+		"inline image toggle"
+	)
+	assert_equal(
+		1,
 		vim.fn.maparg("<M-p>", "i", false, true).buffer,
 		"paste while typing"
 	)
 	assert_equal(
 		"function",
+		type(require("mochimarkdown.health").check),
+		"Markdown health check"
+	)
+	assert_equal(
+		"function",
 		type(require("mochimarkdown.image").clipboard_command),
 		"clipboard helper"
+	)
+	assert_equal(
+		nil,
+		require("mochimarkdown.image_preview").backend(),
+		"no previews in headless mode"
 	)
 	vim.bo.filetype = "text"
 	assert_equal("", vim.fn.maparg("<CR>", "i"), "Enter is Markdown-only")
@@ -140,6 +155,7 @@ local function test_markdown_writing()
 		"<leader>mb",
 		"<leader>mr",
 		"<leader>mp",
+		"<leader>mv",
 	}) do
 		assert_equal("", vim.fn.maparg(key, "n"), "Markdown-only " .. key)
 	end
