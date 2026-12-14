@@ -66,6 +66,7 @@ function M.render_opts()
 			border = "thin",
 		},
 		quote = { icon = "▎" },
+		bullet = { icons = { "•", "◦" } },
 		checkbox = {
 			checked = { scope_highlight = "@markup.strikethrough.markdown_inline" },
 		},
