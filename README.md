@@ -1,6 +1,6 @@
 # mochimarkdown.nvim
 
-在 Neovim 里写 Markdown。按回车续写列表和引用，按 Tab 跳到下一个单元格，用 `gx` 跳转到另一篇笔记的标题。粘贴截图时，插件把 PNG 存到笔记旁边并插入相对链接。
+在 Neovim 里写 Markdown。按回车续写列表和引用，按 Tab 跳到下一个单元格，用 `gx` 跳转到另一篇笔记的标题。
 
 ## 安装
 
@@ -14,7 +14,7 @@ return {
 
 本地开发时，可以把上面的插件声明换成 `{ dir = "~/Code/mochimarkdown.nvim", lazy = false, opts = {} }`。使用其他插件管理器时，将插件加入 `runtimepath`，再调用 `require("mochimarkdown").setup()`。
 
-打开[写作练习页](examples/markdown.md)，在任务上按 `<leader>mx` 切换状态，按 `A` 再回车添加下一项。运行 `:checkhealth mochimarkdown` 检查解析器和剪贴板工具。
+打开[写作练习页](examples/markdown.md)，在任务上按 `<leader>mx` 切换状态，按 `A` 再回车添加下一项。运行 `:checkhealth mochimarkdown` 检查解析器和可选插件。
 
 ## 配置
 
@@ -51,7 +51,6 @@ require("mochimarkdown").setup({
 | `<CR>` | 插入 | 续写列表、任务和引用。编号递增，新任务重置为未完成，空项回车退出 |
 | `<leader>mt` | 普通 | 插入两列表格。用计数指定列数，如 `3<leader>mt` |
 | `<Tab>` / `<S-Tab>` | 插入 | 在表格中前进或后退一格，末格前进新增行。在列表标记后调整缩进。活动代码片段优先 |
-| `<leader>mp` / `<M-p>` | 普通 / 插入 | 粘贴剪贴板截图，并输入图片说明 |
 | `<leader>mr` | 普通 | 切换排版与源码，需要 render-markdown.nvim |
 | `<leader>mz` | 普通 | 切换专注写作模式，需要 zen-mode.nvim |
 
@@ -87,14 +86,6 @@ on_highlights = function(hl, colors)
 	require("mochimarkdown").on_highlights(hl, colors)
 end,
 ```
-
-## 粘贴截图
-
-1. 打开有文件名、可编辑的 Markdown 文档。复制一张图片，Windows 下可用 `Win+Shift+S` 截图。
-2. 普通模式按 `<leader>mp` 或插入模式按 `Alt+p`。插件在文档旁的 `assets/` 目录保存 PNG，并插入相对链接。
-3. 光标进入 `![]` 的方括号后，输入图片说明。撤销链接时，磁盘上的 PNG 会保留。
-
-粘贴使用 Windows 自带的 Windows PowerShell、macOS 的 `pngpaste` 或 Linux 的 `wl-paste` / `xclip`。
 
 ## 测试
 

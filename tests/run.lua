@@ -121,37 +121,20 @@ local function test_markdown_writing()
 	markdown_keys("<leader>m0")
 	assert_equal("标题", vim.api.nvim_get_current_line(), "clear heading")
 	assert_equal(
-		1,
-		vim.fn.maparg("<leader>mp", "n", false, true).buffer,
-		"image paste map"
-	)
-	assert_equal(
-		1,
-		vim.fn.maparg("<M-p>", "i", false, true).buffer,
-		"paste while typing"
-	)
-	assert_equal(
 		"function",
 		type(require("mochimarkdown.health").check),
 		"Markdown health check"
-	)
-	assert_equal(
-		"function",
-		type(require("mochimarkdown.image").clipboard_command),
-		"clipboard helper"
 	)
 	vim.bo.filetype = "text"
 	assert_equal(winhl, vim.opt_local.winhighlight:get(), "restore window highlights")
 	assert_equal("", vim.fn.maparg("<CR>", "i"), "Enter is Markdown-only")
 	assert_equal(tab, vim.fn.maparg("<Tab>", "i", false, true), "restore default Tab")
-	assert_equal("", vim.fn.maparg("<M-p>", "i"), "image paste is Markdown-only")
 	assert_equal(false, vim.wo.linebreak, "restore window settings")
 	for _, key in ipairs({
 		"j",
 		"<leader>mx",
 		"<leader>mb",
 		"<leader>mr",
-		"<leader>mp",
 	}) do
 		assert_equal("", vim.fn.maparg(key, "n"), "Markdown-only " .. key)
 	end

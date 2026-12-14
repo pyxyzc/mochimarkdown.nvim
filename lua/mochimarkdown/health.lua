@@ -32,16 +32,6 @@ function M.check()
 	end
 	integration("render-markdown", "RenderMarkdown")
 	integration("zen-mode", "ZenMode")
-
-	health.start("Markdown screenshot paste")
-	local cmd = require("mochimarkdown.image").clipboard_command()
-	if cmd and vim.fn.executable(cmd[1]) == 1 then
-		health.ok("Clipboard helper found: " .. cmd[1])
-	else
-		health.warn(
-			"No clipboard helper. Check Windows PowerShell, pngpaste, wl-paste or xclip."
-		)
-	end
 end
 
 return M
