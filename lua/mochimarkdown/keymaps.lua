@@ -61,6 +61,7 @@ function M.attach(buf, opts)
 	local inline = require("mochimarkdown.inline")
 	local fence = require("mochimarkdown.fence")
 	local quote = require("mochimarkdown.quote")
+	local image = require("mochimarkdown.image")
 	for key, style in pairs({
 		b = { "**", "bold" },
 		i = { "*", "italic" },
@@ -77,6 +78,8 @@ function M.attach(buf, opts)
 	map("x", prefix .. "c", fence.wrap_selection, "Fence selected lines")
 	map("n", prefix .. "x", list.toggle_task, "Toggle task")
 	map("n", prefix .. "t", tables.insert, "Insert table")
+	map("n", prefix .. "p", image.paste, "Paste clipboard image")
+	map("i", "<M-p>", image.paste, "Paste clipboard image")
 	local heading = require("mochimarkdown.heading")
 	map("n", prefix .. "o", heading.pick, "Search outline")
 	for level = 0, 6 do

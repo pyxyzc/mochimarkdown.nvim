@@ -77,6 +77,12 @@ local function destination_under_cursor(bufnr)
 			if destination or kind == "inline_link" or child_of_type(node, "(") then
 				return decode_destination(destination or "")
 			end
+			if kind == "image" then
+				local path = require("mochimarkdown.image_links").wiki_path(bufnr, node)
+				if path then
+					return path, true
+				end
+			end
 		end
 		if
 			kind == "full_reference_link"
@@ -133,9 +139,12 @@ local function jump_to_heading(fragment)
 	notify_error(("Heading #%s was not found"):format(fragment))
 end
 
-local function open_local(target, bufnr)
-	local path, fragment = target:match("^([^#]*)#(.*)$")
-	path = vim.uri_decode(path or target)
+local function open_local(target, bufnr, resolved)
+	local path, fragment = target, nil
+	if not resolved then
+		path, fragment = target:match("^([^#]*)#(.*)$")
+		path = vim.uri_decode(path or target)
+	end
 	if path == "" then
 		if fragment and fragment ~= "" then
 			jump_to_heading(fragment)
@@ -171,14 +180,14 @@ end
 
 function M.open_under_cursor()
 	local bufnr = vim.api.nvim_get_current_buf()
-	local target = destination_under_cursor(bufnr)
+	local target, resolved = destination_under_cursor(bufnr)
 	if target == nil then
 		return false
 	end
 	if target:match("^%a[%w+.-]*:") and not target:match("^%a:[/\\]") then
 		open_with_system(target)
 	else
-		open_local(target, bufnr)
+		open_local(target, bufnr, resolved)
 	end
 	return true
 end
