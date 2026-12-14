@@ -4,16 +4,23 @@ local M = {}
 
 ---@class MochiMarkdownOptions
 ---@field prefix? string Prefix for normal and visual mappings (default "<leader>m").
+---@field map_cr? boolean Map Enter locally. The <Plug> mapping is always available.
+---@field enter_fallback? fun(): string Encoded keys for an ordinary Enter.
 
 ---@param opts? MochiMarkdownOptions
 function M.setup(opts)
 	opts = opts or {}
 	vim.validate("prefix", opts.prefix, "string", true)
+	vim.validate("map_cr", opts.map_cr, "boolean", true)
+	vim.validate("enter_fallback", opts.enter_fallback, "function", true)
 
+	local window = require("mochimarkdown.window")
+	window.setup()
 	local function attach(buf)
 		if not vim.b[buf].mochimarkdown_attached then
 			require("mochimarkdown.keymaps").attach(buf, opts)
 		end
+		window.update(buf)
 	end
 
 	vim.api.nvim_create_autocmd("FileType", {

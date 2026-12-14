@@ -83,6 +83,7 @@ end
 local function test_markdown_writing()
 	local buf = vim.api.nvim_create_buf(true, false)
 	vim.api.nvim_set_current_buf(buf)
+	local tab = vim.fn.maparg("<Tab>", "i", false, true)
 	vim.bo.filetype = "markdown"
 	local function edit(keys)
 		vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "" })
@@ -90,16 +91,45 @@ local function test_markdown_writing()
 		return vim.api.nvim_buf_get_lines(buf, 0, -1, false)
 	end
 
+	assert_equal(true, vim.wo.linebreak and vim.wo.breakindent, "soft wrapped prose")
+	assert_equal(
+		{ "- [ ] 主项", "    - [ ] 子项", "- [x] 同级", "正文" },
+		edit(
+			"i- [ ] 主项<CR><Tab>子项<CR><S-Tab>同级<CR><CR>正文<Esc>k<leader>mx"
+		),
+		"list, nesting, checkbox and exit through real insert mappings"
+	)
+	assert_equal({ "- one" }, edit("i- <Tab>one<Esc>"), "first item has no parent")
+	assert_equal(
+		{ "| 名称 | 数量 |", "| --- | --- |", "| 茶 | 1 |" },
+		edit("<leader>mt名称<Tab>数量<Tab>茶<Tab>1<Esc>"),
+		"table input through Tab"
+	)
+	assert_equal(
+		{ "plain", "text" },
+		edit("iplain<CR>text<Esc>"),
+		"ordinary Enter works without autopairs"
+	)
 	assert_equal({ "**中文**" }, edit("i中文<Esc><leader>mb"), "format the word")
 	assert_equal({ "## 标题" }, edit("<leader>m2标题<Esc>"), "type a new heading")
 	markdown_keys("<leader>m0")
 	assert_equal("标题", vim.api.nvim_get_current_line(), "clear heading")
 	vim.bo.filetype = "text"
+	assert_equal("", vim.fn.maparg("<CR>", "i"), "Enter is Markdown-only")
+	assert_equal(tab, vim.fn.maparg("<Tab>", "i", false, true), "restore default Tab")
+	assert_equal(false, vim.wo.linebreak, "restore window settings")
 	for _, key in ipairs({
+		"j",
+		"<leader>mx",
 		"<leader>mb",
 	}) do
 		assert_equal("", vim.fn.maparg(key, "n"), "Markdown-only " .. key)
 	end
+	assert_equal(
+		{ "- one", "two" },
+		edit("i- one<CR>two<Esc>"),
+		"plain Enter outside Markdown"
+	)
 	vim.api.nvim_buf_delete(buf, { force = true })
 end
 
