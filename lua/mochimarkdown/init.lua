@@ -41,4 +41,13 @@ function M.setup(opts)
 	end
 end
 
+-- Keep optional integrations on their own load schedules.
+function M.render_opts()
+	return require("mochimarkdown.integrations").render_opts()
+end
+
+function M.zen_opts()
+	return require("mochimarkdown.integrations").zen_opts()
+end
+
 return M

@@ -138,6 +138,7 @@ local function test_markdown_writing()
 		"j",
 		"<leader>mx",
 		"<leader>mb",
+		"<leader>mr",
 		"<leader>mp",
 	}) do
 		assert_equal("", vim.fn.maparg(key, "n"), "Markdown-only " .. key)

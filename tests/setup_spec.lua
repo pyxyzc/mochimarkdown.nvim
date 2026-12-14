@@ -40,8 +40,9 @@ describe("late Markdown setup", function()
 end)
 
 describe("mochimarkdown.setup", function()
-	local buf
+	local buf, notify
 	before_each(function()
+		notify = vim.notify
 		buf = vim.api.nvim_create_buf(false, true)
 		vim.api.nvim_set_current_buf(buf)
 		vim.keymap.set("i", "<CR>", enter, { buffer = buf })
@@ -55,6 +56,7 @@ describe("mochimarkdown.setup", function()
 	end)
 
 	after_each(function()
+		vim.notify = notify
 		vim.api.nvim_buf_delete(buf, { force = true })
 	end)
 
@@ -83,4 +85,19 @@ describe("mochimarkdown.setup", function()
 			assert.equals("", vim.fn.maparg("<Plug>(MochiMarkdownEnter)", "i"))
 		end
 	)
+
+	it("keeps optional rendering and Zen Mode independent of editing", function()
+		vim.bo.filetype = "markdown"
+		local warnings = {}
+		vim.notify = function(message, level)
+			if level == vim.log.levels.WARN then
+				table.insert(warnings, message)
+			end
+		end
+		keys(",mr,mz")
+		assert.matches("render%-markdown.nvim", warnings[1])
+		assert.matches("zen%-mode.nvim", warnings[2])
+		local zen = markdown.zen_opts()
+		assert.equals(96, zen.window.width)
+	end)
 end)

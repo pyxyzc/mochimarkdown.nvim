@@ -2,6 +2,14 @@
 
 local M = {}
 
+local function available(command, plugin)
+	if vim.fn.exists(":" .. command) == 2 then
+		return true
+	end
+	vim.notify("MochiMarkdown: this action needs " .. plugin, vim.log.levels.WARN)
+	return false
+end
+
 ---@param buf integer
 ---@param opts MochiMarkdownOptions
 function M.attach(buf, opts)
@@ -80,6 +88,16 @@ function M.attach(buf, opts)
 	map("n", prefix .. "t", tables.insert, "Insert table")
 	map("n", prefix .. "p", image.paste, "Paste clipboard image")
 	map("i", "<M-p>", image.paste, "Paste clipboard image")
+	map("n", prefix .. "z", function()
+		if available("ZenMode", "zen-mode.nvim") then
+			vim.cmd.ZenMode()
+		end
+	end, "Toggle focused writing")
+	map("n", prefix .. "r", function()
+		if available("RenderMarkdown", "render-markdown.nvim") then
+			vim.cmd.RenderMarkdown("buf_toggle")
+		end
+	end, "Toggle source view")
 	local heading = require("mochimarkdown.heading")
 	map("n", prefix .. "o", heading.pick, "Search outline")
 	for level = 0, 6 do
