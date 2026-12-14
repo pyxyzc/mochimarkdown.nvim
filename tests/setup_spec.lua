@@ -11,6 +11,7 @@ describe("late Markdown setup", function()
 	local function check_window(win, enabled)
 		assert.equals(enabled, vim.wo[win].linebreak)
 		assert.equals(enabled, vim.wo[win].breakindent)
+		assert.equals(enabled, vim.wo[win].winhighlight:find("MarkdownVisual") ~= nil)
 	end
 
 	it("updates existing splits and hidden notes when they become visible", function()
@@ -103,7 +104,10 @@ describe("mochimarkdown.setup", function()
 		render.on.clear({ buf = buf })
 		assert.is_false(vim.b.markdown_rendered)
 
+		vim.wo.winhighlight = ""
 		local zen = markdown.zen_opts()
 		assert.equals(96, zen.window.width)
+		zen.on_open()
+		assert.equals("MarkdownVisual", vim.opt_local.winhighlight:get().Visual)
 	end)
 end)

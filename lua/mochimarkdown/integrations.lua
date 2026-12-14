@@ -51,15 +51,24 @@ function M.render_opts()
 			end,
 		},
 		sign = { enabled = false },
-		link = { wiki = { body = wiki_label } },
+		link = {
+			wiki = { body = wiki_label, scope_highlight = "RenderMarkdownWikiLink" },
+		},
 		heading = {
 			position = "inline",
-			icons = { "H1 ", "H2 ", "H3 ", "H4 ", "H5 ", "H6 " },
+			icons = { " H1  ", " H2  ", " H3  ", " H4  ", " H5  ", " H6  " },
 			width = { "full", "full", "block" },
 			right_pad = 1,
 		},
-		code = { language_pad = 1, border = "thin" },
-		checkbox = { checked = { scope_highlight = "@markup.strikethrough" } },
+		code = {
+			language_pad = 1,
+			highlight_language = "RenderMarkdownCodeInfo",
+			border = "thin",
+		},
+		quote = { icon = "▎" },
+		checkbox = {
+			checked = { scope_highlight = "@markup.strikethrough.markdown_inline" },
+		},
 		pipe_table = { preset = "round", cell = "trimmed" },
 		latex = { enabled = false },
 	}
@@ -67,6 +76,12 @@ end
 
 function M.zen_opts()
 	return {
+		-- Zen creates a float with its own window highlights.
+		on_open = function()
+			if vim.bo.filetype == "markdown" then
+				require("mochimarkdown.window").apply()
+			end
+		end,
 		window = {
 			width = 96,
 			options = {

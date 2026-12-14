@@ -42,6 +42,10 @@ function M.setup(opts)
 end
 
 -- Keep optional integrations on their own load schedules.
+function M.on_highlights(hl, colors)
+	require("mochimarkdown.highlights").apply(hl, colors)
+end
+
 function M.render_opts()
 	return require("mochimarkdown.integrations").render_opts()
 end

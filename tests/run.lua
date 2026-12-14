@@ -83,6 +83,7 @@ end
 local function test_markdown_writing()
 	local buf = vim.api.nvim_create_buf(true, false)
 	vim.api.nvim_set_current_buf(buf)
+	local winhl = vim.opt_local.winhighlight:get()
 	local tab = vim.fn.maparg("<Tab>", "i", false, true)
 	vim.bo.filetype = "markdown"
 	local function edit(keys)
@@ -92,6 +93,11 @@ local function test_markdown_writing()
 	end
 
 	assert_equal(true, vim.wo.linebreak and vim.wo.breakindent, "soft wrapped prose")
+	assert_equal(
+		"MarkdownVisual",
+		vim.opt_local.winhighlight:get().Visual,
+		"Markdown selection color"
+	)
 	assert_equal(
 		{ "- [ ] 主项", "    - [ ] 子项", "- [x] 同级", "正文" },
 		edit(
@@ -145,6 +151,7 @@ local function test_markdown_writing()
 		"no previews in headless mode"
 	)
 	vim.bo.filetype = "text"
+	assert_equal(winhl, vim.opt_local.winhighlight:get(), "restore window highlights")
 	assert_equal("", vim.fn.maparg("<CR>", "i"), "Enter is Markdown-only")
 	assert_equal(tab, vim.fn.maparg("<Tab>", "i", false, true), "restore default Tab")
 	assert_equal("", vim.fn.maparg("<M-p>", "i"), "image paste is Markdown-only")
