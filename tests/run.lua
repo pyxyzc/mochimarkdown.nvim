@@ -127,11 +127,6 @@ local function test_markdown_writing()
 	)
 	assert_equal(
 		1,
-		vim.fn.maparg("<leader>mv", "n", false, true).buffer,
-		"inline image toggle"
-	)
-	assert_equal(
-		1,
 		vim.fn.maparg("<M-p>", "i", false, true).buffer,
 		"paste while typing"
 	)
@@ -145,11 +140,6 @@ local function test_markdown_writing()
 		type(require("mochimarkdown.image").clipboard_command),
 		"clipboard helper"
 	)
-	assert_equal(
-		nil,
-		require("mochimarkdown.image_preview").backend(),
-		"no previews in headless mode"
-	)
 	vim.bo.filetype = "text"
 	assert_equal(winhl, vim.opt_local.winhighlight:get(), "restore window highlights")
 	assert_equal("", vim.fn.maparg("<CR>", "i"), "Enter is Markdown-only")
@@ -162,7 +152,6 @@ local function test_markdown_writing()
 		"<leader>mb",
 		"<leader>mr",
 		"<leader>mp",
-		"<leader>mv",
 	}) do
 		assert_equal("", vim.fn.maparg(key, "n"), "Markdown-only " .. key)
 	end
@@ -196,15 +185,13 @@ local function test_markdown_links()
 		line,
 		plain,
 		relative_link,
-		"![[imgs/截图.png|1000]]",
+		"![caption](https://example.test/photo.png)",
+		"![<https://example.test/alt>][shared]",
+		"![[shared]]",
+		"[guide][shared]",
+		"",
+		"[shared]: " .. first,
 	})
-	local images = require("mochimarkdown.image_links").find(buf, 3, 4)
-	assert_equal({
-		{
-			row = 3,
-			path = vim.fs.joinpath(vim.fs.dirname(target), "imgs/截图.png"),
-		},
-	}, images, "resolve a sized Obsidian image next to the note")
 
 	local open = vim.ui.open
 	local opened = {}
@@ -228,6 +215,17 @@ local function test_markdown_links()
 			opened,
 			"gx opens the link under the cursor"
 		)
+
+		for row = 4, 6 do
+			for col = 0, #vim.fn.getline(row) - 1 do
+				vim.api.nvim_win_set_cursor(0, { row, col })
+				markdown_keys("gx")
+			end
+		end
+		assert_equal({ second, first, plain }, opened, "gx ignores embedded images")
+		vim.api.nvim_win_set_cursor(0, { 7, 2 })
+		markdown_keys("gx")
+		assert_equal(first, opened[4], "gx still follows ordinary reference links")
 
 		vim.api.nvim_win_set_cursor(0, { 3, 0 })
 		markdown_keys("gx")

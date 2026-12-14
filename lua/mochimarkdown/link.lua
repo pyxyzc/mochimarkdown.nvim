@@ -21,10 +21,7 @@ end
 
 local function reference_destination(node, root, bufnr)
 	local label = node_text(child_of_type(node, "link_label"), bufnr)
-	local text_node = child_of_type(
-		node,
-		node:type() == "image" and "image_description" or "link_text"
-	)
+	local text_node = child_of_type(node, "link_text")
 	local text = label and label:sub(2, -2) or node_text(text_node, bufnr)
 	if not text then
 		return
@@ -61,34 +58,30 @@ local function destination_under_cursor(bufnr)
 		{ row, col, row, col + 1 },
 		{ ignore_injections = false }
 	)
+	-- Alt text can contain links. Treat the whole embed as an empty target
+	-- so neither a nested link nor Neovim's default gx opens its contents.
+	local ancestor = node
+	while ancestor do
+		if ancestor:type() == "image" then
+			return ""
+		end
+		ancestor = ancestor:parent()
+	end
 	while node do
 		local kind = node:type()
 		if kind == "uri_autolink" or kind == "email_autolink" then
 			local target = node_text(node, bufnr):sub(2, -2)
 			return kind == "email_autolink" and "mailto:" .. target or target
 		end
-		if
-			kind == "inline_link"
-			or kind == "image"
-			or kind == "link_reference_definition"
-		then
+		if kind == "inline_link" or kind == "link_reference_definition" then
 			local destination =
 				node_text(child_of_type(node, "link_destination"), bufnr)
-			if destination or kind == "inline_link" or child_of_type(node, "(") then
-				return decode_destination(destination or "")
-			end
-			if kind == "image" then
-				local path = require("mochimarkdown.image_links").wiki_path(bufnr, node)
-				if path then
-					return path, true
-				end
-			end
+			return decode_destination(destination or "")
 		end
 		if
 			kind == "full_reference_link"
 			or kind == "collapsed_reference_link"
 			or kind == "shortcut_link"
-			or kind == "image"
 		then
 			local destination = reference_destination(node, trees[1]:root(), bufnr)
 			if destination then
@@ -139,12 +132,9 @@ local function jump_to_heading(fragment)
 	notify_error(("Heading #%s was not found"):format(fragment))
 end
 
-local function open_local(target, bufnr, resolved)
-	local path, fragment = target, nil
-	if not resolved then
-		path, fragment = target:match("^([^#]*)#(.*)$")
-		path = vim.uri_decode(path or target)
-	end
+local function open_local(target, bufnr)
+	local path, fragment = target:match("^([^#]*)#(.*)$")
+	path = vim.uri_decode(path or target)
 	if path == "" then
 		if fragment and fragment ~= "" then
 			jump_to_heading(fragment)
@@ -180,14 +170,14 @@ end
 
 function M.open_under_cursor()
 	local bufnr = vim.api.nvim_get_current_buf()
-	local target, resolved = destination_under_cursor(bufnr)
+	local target = destination_under_cursor(bufnr)
 	if target == nil then
 		return false
 	end
 	if target:match("^%a[%w+.-]*:") and not target:match("^%a:[/\\]") then
 		open_with_system(target)
 	else
-		open_local(target, bufnr, resolved)
+		open_local(target, bufnr)
 	end
 	return true
 end

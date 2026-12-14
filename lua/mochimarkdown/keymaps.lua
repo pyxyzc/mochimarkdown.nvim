@@ -88,11 +88,6 @@ function M.attach(buf, opts)
 	map("n", prefix .. "t", tables.insert, "Insert table")
 	map("n", prefix .. "p", image.paste, "Paste clipboard image")
 	map("i", "<M-p>", image.paste, "Paste clipboard image")
-	map("n", prefix .. "v", function()
-		if available("RenderMarkdown", "render-markdown.nvim") then
-			require("mochimarkdown.image_preview").toggle()
-		end
-	end, "Toggle inline images")
 	map("n", prefix .. "z", function()
 		if available("ZenMode", "zen-mode.nvim") then
 			vim.cmd.ZenMode()

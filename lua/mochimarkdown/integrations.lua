@@ -19,18 +19,6 @@ local function track_filetype(ctx)
 	})
 end
 
--- In ![[image.png|1000]] the number is a size, not a caption.
-local function wiki_label(ctx)
-	local alias = ctx.alias or ""
-	if not (alias:match("^%d+$") or alias:match("^%d+[xX]%d+$")) then
-		return
-	end
-	local line = vim.api.nvim_buf_get_lines(ctx.buf, ctx.row, ctx.row + 1, false)[1]
-	if line and ctx.start_col > 0 and line:sub(ctx.start_col, ctx.start_col) == "!" then
-		return vim.fs.basename(ctx.destination)
-	end
-end
-
 local M = {}
 
 function M.render_opts()
@@ -41,18 +29,10 @@ function M.render_opts()
 		debounce = 45,
 		max_file_size = 2,
 		nested = false,
-		on = {
-			attach = track_filetype,
-			render = function(ctx)
-				require("mochimarkdown.image_preview").render(ctx.buf, true)
-			end,
-			clear = function(ctx)
-				require("mochimarkdown.image_preview").render(ctx.buf, false)
-			end,
-		},
+		on = { attach = track_filetype },
 		sign = { enabled = false },
 		link = {
-			wiki = { body = wiki_label, scope_highlight = "RenderMarkdownWikiLink" },
+			wiki = { scope_highlight = "RenderMarkdownWikiLink" },
 		},
 		heading = {
 			position = "inline",

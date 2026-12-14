@@ -1,6 +1,6 @@
 # mochimarkdown.nvim
 
-在 Neovim 里写 Markdown。按回车续写列表和引用，按 Tab 跳到下一个单元格，用 `gx` 跳转到另一篇笔记的标题。也可以把剪贴板截图存到笔记旁边，在正文里预览。
+在 Neovim 里写 Markdown。按回车续写列表和引用，按 Tab 跳到下一个单元格，用 `gx` 跳转到另一篇笔记的标题。粘贴截图时，插件把 PNG 存到笔记旁边并插入相对链接。
 
 ## 安装
 
@@ -14,7 +14,7 @@ return {
 
 本地开发时，可以把上面的插件声明换成 `{ dir = "~/Code/mochimarkdown.nvim", lazy = false, opts = {} }`。使用其他插件管理器时，将插件加入 `runtimepath`，再调用 `require("mochimarkdown").setup()`。
 
-打开[写作练习页](examples/markdown.md)，在任务上按 `<leader>mx` 切换状态，按 `A` 再回车添加下一项。运行 `:checkhealth mochimarkdown` 检查解析器、剪贴板和图片预览环境。
+打开[写作练习页](examples/markdown.md)，在任务上按 `<leader>mx` 切换状态，按 `A` 再回车添加下一项。运行 `:checkhealth mochimarkdown` 检查解析器和剪贴板工具。
 
 ## 配置
 
@@ -44,7 +44,7 @@ require("mochimarkdown").setup({
 | `<leader>mb` / `<leader>mi` | 普通、可视 | 切换当前词或单行选区的粗体、斜体 |
 | `<leader>me` / `<leader>ms` | 普通、可视 | 切换行内代码、删除线 |
 | `<leader>ml` | 普通、可视 | 把当前词或单行选区变成链接，光标进入圆括号 |
-| `gx` | 普通 | 打开光标下的链接或图片，支持相对路径和标题锚点 |
+| `gx` | 普通 | 打开光标下的链接，支持相对路径和标题锚点 |
 | `<leader>mq` | 可视 | 为选中的行添加一级引用，整段已引用时移除最外层引用 |
 | `<leader>mc` | 普通、可视 | 插入空代码块，或用代码块包裹选中行并输入语言名 |
 | `<leader>mx` | 普通 | 把当前行变成任务，再按切换完成状态 |
@@ -53,12 +53,11 @@ require("mochimarkdown").setup({
 | `<Tab>` / `<S-Tab>` | 插入 | 在表格中前进或后退一格，末格前进新增行。在列表标记后调整缩进。活动代码片段优先 |
 | `<leader>mp` / `<M-p>` | 普通 / 插入 | 粘贴剪贴板截图，并输入图片说明 |
 | `<leader>mr` | 普通 | 切换排版与源码，需要 render-markdown.nvim |
-| `<leader>mv` | 普通 | 单独显示或隐藏当前文档的行内图片，需要排版和 Chafa |
 | `<leader>mz` | 普通 | 切换专注写作模式，需要 zen-mode.nvim |
 
 ## 排版和专注写作
 
-按需将以下声明加入同一个 lazy.nvim 插件列表。若已配置这些插件，可在原有的 `opts` 中使用相应函数，保留图片预览所需的 `on.render` 和 `on.clear` 回调。
+按需将以下声明加入同一个 lazy.nvim 插件列表。若已配置这些插件，可在原有的 `opts` 中使用相应函数。
 
 ```lua
 {
@@ -89,20 +88,13 @@ on_highlights = function(hl, colors)
 end,
 ```
 
-## 截图与图片预览
+## 粘贴截图
 
 1. 打开有文件名、可编辑的 Markdown 文档。复制一张图片，Windows 下可用 `Win+Shift+S` 截图。
-2. 普通模式按 `<leader>mp` 或插入模式按 `Alt+p`。插件在文档旁的 `assets/` 目录保存 PNG，并插入相对链接。光标进入 `![]` 的方括号后可输入说明。
-3. 在图片说明上按 `gx` 打开原图。撤销链接时，磁盘上的 PNG 会保留。
+2. 普通模式按 `<leader>mp` 或插入模式按 `Alt+p`。插件在文档旁的 `assets/` 目录保存 PNG，并插入相对链接。
+3. 光标进入 `![]` 的方括号后，输入图片说明。撤销链接时，磁盘上的 PNG 会保留。
 
 粘贴使用 Windows 自带的 Windows PowerShell、macOS 的 `pngpaste` 或 Linux 的 `wl-paste` / `xclip`。
-
-要在正文中预览图片，请配置上述排版插件并安装 [Chafa](https://hpjansson.org/chafa/)。
-在 Windows Terminal 1.22+ 中直接启动 Neovim 可使用 SIXEL，其他环境使用彩色字符缩略图。需要强制使用字符预览时，在配置中设置 `vim.g.markdown_image_backend = "symbols"`。
-
-- 支持 `![说明](assets/image.png)` 和 Obsidian 的 `![[截图.png|1000]]`。尺寸后缀不计入文件名，预览按窗口大小缩放。
-- 查找 Obsidian 附件时，依次尝试笔记所在目录、库设置的附件目录、库根目录和笔记旁的 `imgs/`、`assets/`、`images/`、`attachments/`。
-- 预览跟随当前编辑窗口和排版开关，跳过代码示例、远程图片和超过 24 MiB 的文件。预览使用虚拟行，不会写入文档。
 
 ## 测试
 

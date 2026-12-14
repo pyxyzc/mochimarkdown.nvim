@@ -33,33 +33,13 @@ function M.check()
 	integration("render-markdown", "RenderMarkdown")
 	integration("zen-mode", "ZenMode")
 
-	health.start("Markdown screenshots and previews")
+	health.start("Markdown screenshot paste")
 	local cmd = require("mochimarkdown.image").clipboard_command()
 	if cmd and vim.fn.executable(cmd[1]) == 1 then
 		health.ok("Clipboard helper found: " .. cmd[1])
 	else
 		health.warn(
 			"No clipboard helper. Check Windows PowerShell, pngpaste, wl-paste or xclip."
-		)
-	end
-	if vim.fn.executable("chafa") == 0 then
-		health.warn(
-			"Inline images require Chafa.",
-			{ "Install chafa and add it to PATH." }
-		)
-		return
-	end
-	health.ok("Chafa: " .. vim.fn.exepath("chafa"))
-	local backend = require("mochimarkdown.image_preview").backend()
-	if backend == "sixel" then
-		health.ok("SIXEL selected. Use Windows Terminal 1.22 or newer.")
-	elseif backend == "symbols" then
-		health.info(
-			"Color block previews. For SIXEL, start nvim directly in Windows Terminal 1.22+."
-		)
-	else
-		health.info(
-			"Headless session. Run :checkhealth mochimarkdown in the terminal to see the selected backend."
 		)
 	end
 end
