@@ -1,0 +1,143 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+
+local function assert_equal(expected, actual, label)
+	assert(
+		vim.deep_equal(expected, actual),
+		("%s: expected %s, got %s"):format(
+			label,
+			vim.inspect(expected),
+			vim.inspect(actual)
+		)
+	)
+end
+
+local function markdown_keys(keys)
+	vim.api.nvim_feedkeys(vim.keycode(keys), "mtx", false)
+end
+
+local function test_markdown_editing()
+	local buf = vim.api.nvim_create_buf(false, true)
+	vim.api.nvim_set_current_buf(buf)
+	vim.bo.filetype = "markdown"
+	-- A filetype-based loader can call setup after Markdown is already open.
+	local markdown = require("mochimarkdown")
+	markdown.setup()
+	assert_equal(1, vim.fn.maparg("<leader>mc", "n", false, true).buffer, "late setup")
+	local undo = vim.b.undo_ftplugin
+	markdown.setup()
+	assert_equal(undo, vim.b.undo_ftplugin, "setup is idempotent")
+
+	local original = { "outside", "    code", "", "> nested", "after" }
+	vim.api.nvim_buf_set_lines(buf, 0, -1, false, original)
+
+	markdown_keys("4GV2k<leader>mq")
+	assert_equal(
+		{ "outside", ">     code", ">", "> > nested", "after" },
+		vim.api.nvim_buf_get_lines(buf, 0, -1, false),
+		"reversed visual selection adds one quote level"
+	)
+	assert_equal("V", vim.fn.mode(), "quote toggle keeps visual mode")
+	markdown_keys("<leader>mq<Esc>")
+	assert_equal(
+		original,
+		vim.api.nvim_buf_get_lines(buf, 0, -1, false),
+		"quote round trip"
+	)
+	markdown_keys("u")
+	assert_equal(
+		{ ">     code", ">", "> > nested" },
+		vim.api.nvim_buf_get_lines(buf, 1, 4, false),
+		"single undo restores the quote"
+	)
+
+	vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "before", "", "after" })
+	markdown_keys("2G<leader>mccontent<Esc>")
+	assert_equal(
+		{ "before", "```", "content", "```", "after" },
+		vim.api.nvim_buf_get_lines(buf, 0, -1, false),
+		"code fence opens insert mode on its first line"
+	)
+	assert_equal(3, vim.fn.line("."), "code fence cursor line")
+
+	vim.bo.filetype = "lua"
+	assert_equal("", vim.fn.maparg("<leader>mq", "x"), "quote map is Markdown-only")
+	assert_equal("", vim.fn.maparg("<leader>mc", "n"), "fence map is Markdown-only")
+	assert_equal(
+		0,
+		vim.fn.maparg("gx", "n", false, true).buffer,
+		"restore the global gx map"
+	)
+	vim.bo.filetype = "markdown"
+	assert_equal(1, vim.fn.maparg("<leader>mc", "n", false, true).buffer, "reattach")
+	vim.api.nvim_buf_delete(buf, { force = true })
+end
+
+local function test_markdown_links()
+	local buf = vim.api.nvim_create_buf(false, true)
+	vim.api.nvim_set_current_buf(buf)
+	vim.bo.filetype = "markdown"
+	local first = "https://example.test/first"
+	local second = "https://example.test/a(b)?x=1&y=2"
+	local plain = "https://example.test/plain"
+	local line = ('[first](%s) [second](%s "title")'):format(first, second)
+	local target = vim.fn.tempname() .. " guide.md"
+	assert_equal(
+		0,
+		vim.fn.writefile({ "# Guide", "", "## Details" }, target),
+		"write guide"
+	)
+	vim.api.nvim_buf_set_name(buf, vim.fs.joinpath(vim.fs.dirname(target), "source.md"))
+	local relative_link = "[guide]("
+		.. vim.uri_encode(vim.fs.basename(target))
+		.. "#details)"
+	vim.api.nvim_buf_set_lines(buf, 0, -1, false, {
+		line,
+		plain,
+		relative_link,
+	})
+
+	local open = vim.ui.open
+	local opened = {}
+	vim.ui.open = function(path)
+		opened[#opened + 1] = path
+		return {
+			wait = function()
+				return { code = 0 }
+			end,
+		}
+	end
+	local ok, err = xpcall(function()
+		vim.api.nvim_win_set_cursor(0, { 1, assert(line:find("second", 1, true)) - 1 })
+		markdown_keys("gx")
+		vim.api.nvim_win_set_cursor(0, { 1, assert(line:find(first, 1, true)) - 1 })
+		markdown_keys("gx")
+		vim.api.nvim_win_set_cursor(0, { 2, 0 })
+		markdown_keys("gx")
+		assert_equal(
+			{ second, first, plain },
+			opened,
+			"gx opens the link under the cursor"
+		)
+
+		vim.api.nvim_win_set_cursor(0, { 3, 0 })
+		markdown_keys("gx")
+		assert_equal(
+			vim.fs.normalize(target),
+			vim.fs.normalize(vim.api.nvim_buf_get_name(0)),
+			"gx opens a relative Markdown file beside the source"
+		)
+		assert_equal(3, vim.fn.line("."), "gx jumps to the linked heading")
+	end, debug.traceback)
+	vim.ui.open = open
+	local target_buf = vim.fn.bufnr(target)
+	if target_buf > 0 then
+		vim.api.nvim_buf_delete(target_buf, { force = true })
+	end
+	vim.api.nvim_buf_delete(buf, { force = true })
+	vim.fn.delete(target)
+	assert(ok, err)
+end
+
+test_markdown_editing()
+test_markdown_links()
+print("mochimarkdown.nvim smoke tests passed")
