@@ -191,6 +191,10 @@ local function test_markdown_links()
 		"[guide][shared]",
 		"",
 		"[shared]: " .. first,
+		"",
+		"用 `gx` 跳转到另一篇笔记的标题。继续编辑 Markdown 正文。",
+		"普通正文 (" .. plain .. ")，另见 " .. second .. "。",
+		"[guide](" .. first .. ")后面的文字",
 	})
 
 	local open = vim.ui.open
@@ -204,12 +208,28 @@ local function test_markdown_links()
 		}
 	end
 	local ok, err = xpcall(function()
-		vim.api.nvim_win_set_cursor(0, { 1, assert(line:find("second", 1, true)) - 1 })
-		markdown_keys("gx")
-		vim.api.nvim_win_set_cursor(0, { 1, assert(line:find(first, 1, true)) - 1 })
-		markdown_keys("gx")
-		vim.api.nvim_win_set_cursor(0, { 2, 0 })
-		markdown_keys("gx")
+		local function gx_at(row, text)
+			local col = assert(vim.fn.getline(row):find(text, 1, true)) - 1
+			vim.api.nvim_win_set_cursor(0, { row, col })
+			markdown_keys("gx")
+		end
+		gx_at(11, "gx")
+		gx_at(11, "跳转")
+		gx_at(11, "Markdown")
+		gx_at(12, " ")
+		gx_at(12, "另见")
+		gx_at(12, "。")
+		gx_at(13, "后面")
+		assert_equal({}, opened, "gx does not send prose or whitespace to the system")
+
+		gx_at(12, "plain")
+		gx_at(12, "y=2")
+		assert_equal({ plain, second }, opened, "gx picks the bare URL at the cursor")
+		opened = {}
+
+		gx_at(1, "second")
+		gx_at(1, first)
+		gx_at(2, plain)
 		assert_equal(
 			{ second, first, plain },
 			opened,

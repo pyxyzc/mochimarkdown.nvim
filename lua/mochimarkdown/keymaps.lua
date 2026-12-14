@@ -14,7 +14,6 @@ end
 ---@param opts MochiMarkdownOptions
 function M.attach(buf, opts)
 	local prefix = opts.prefix or "<leader>m"
-	local default_gx = vim.fn.maparg("gx", "n", false, true).callback
 	local undo = {
 		"unlet! b:mochimarkdown_attached",
 		"call v:lua.require'mochimarkdown.window'.reset()",
@@ -106,11 +105,7 @@ function M.attach(buf, opts)
 		end, level == 0 and "Clear heading" or "Set heading " .. level)
 	end
 
-	map("n", "gx", function()
-		if not require("mochimarkdown.link").open_under_cursor() and default_gx then
-			default_gx()
-		end
-	end, "Open link")
+	map("n", "gx", require("mochimarkdown.link").open_under_cursor, "Open link")
 
 	if vim.g.did_load_ftplugin then
 		table.insert(undo, 1, vim.b[buf].undo_ftplugin or "")

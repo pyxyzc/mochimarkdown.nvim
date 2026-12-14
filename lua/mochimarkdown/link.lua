@@ -45,25 +45,38 @@ local function decode_destination(destination)
 	return (text:gsub("\\(%p)", "%1"):gsub("&amp;", "&"))
 end
 
-local function destination_under_cursor(bufnr)
-	local parser = vim.treesitter.get_parser(bufnr, "markdown")
-	if not parser then
-		return
-	end
+-- Native gx falls back to <cfile>, which can select prose or a nearby word.
+-- Match byte ranges instead, keeping paired parentheses inside a URL.
+local BARE_URL =
+	[[\c\mhttps\?://\%([^[:space:]<>"'`()，。！？、；：（）《》【】“”‘’]\|([^[:space:]()]*)\)\+]]
 
+local function bare_url_at(col)
+	local line = vim.api.nvim_get_current_line()
+	for _, match in ipairs(vim.fn.matchstrlist({ line }, BARE_URL)) do
+		local url = match.text:gsub("[.,;:!?]+$", "")
+		if col >= match.byteidx and col < match.byteidx + #url then
+			return url
+		end
+	end
+end
+
+local function destination_under_cursor(bufnr)
 	local cursor = vim.api.nvim_win_get_cursor(0)
 	local row, col = cursor[1] - 1, cursor[2]
+	local parser = vim.treesitter.get_parser(bufnr, "markdown")
+	if not parser then
+		return bare_url_at(col)
+	end
 	local trees = parser:parse({ row, 0, row + 1, 0 })
 	local node = parser:node_for_range(
 		{ row, col, row, col + 1 },
 		{ ignore_injections = false }
 	)
-	-- Alt text can contain links. Treat the whole embed as an empty target
-	-- so neither a nested link nor Neovim's default gx opens its contents.
+	-- Alt text may contain links. Ignore the entire embed, including its URL.
 	local ancestor = node
 	while ancestor do
 		if ancestor:type() == "image" then
-			return ""
+			return
 		end
 		ancestor = ancestor:parent()
 	end
@@ -90,6 +103,7 @@ local function destination_under_cursor(bufnr)
 		end
 		node = node:parent()
 	end
+	return bare_url_at(col)
 end
 
 local function notify_error(message)
