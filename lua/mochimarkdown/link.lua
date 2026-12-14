@@ -110,39 +110,24 @@ local function open_with_system(target)
 end
 
 local function heading_slug(text)
-	local title = vim.trim(text):gsub("%s+#+$", "")
-	return vim.fn.tolower(title):gsub("%s", "-"):gsub("%p", function(char)
+	return vim.fn.tolower(text):gsub("%s", "-"):gsub("%p", function(char)
 		return (char == "-" or char == "_") and char or ""
 	end)
 end
 
 local function jump_to_heading(fragment)
-	local bufnr = vim.api.nvim_get_current_buf()
-	local parser = vim.treesitter.get_parser(bufnr, "markdown")
-	if parser then
-		local root = parser:parse()[1]:root()
-		local query = vim.treesitter.query.parse(
-			"markdown",
-			"[(atx_heading) (setext_heading)] @heading"
-		)
-		local slugs = {}
-		local wanted = vim.fn.tolower(vim.uri_decode(fragment))
-		for _, heading in query:iter_captures(root, bufnr) do
-			local content = heading:field("heading_content")[1]
-				or child_of_type(heading, "paragraph")
-			if content then
-				local slug = heading_slug(node_text(content, bufnr))
-				local count = slugs[slug] or 0
-				slugs[slug] = count + 1
-				if count > 0 then
-					slug = slug .. "-" .. count
-				end
-				if slug == wanted then
-					vim.api.nvim_win_set_cursor(0, { heading:start() + 1, 0 })
-					vim.cmd.normal({ args = { "zv" }, bang = true })
-					return
-				end
-			end
+	local slugs = {}
+	local wanted = vim.fn.tolower(vim.uri_decode(fragment))
+	for _, heading in ipairs(require("mochimarkdown.heading").items()) do
+		local slug = heading_slug(heading.text)
+		local count = slugs[slug] or 0
+		slugs[slug] = count + 1
+		if count > 0 then
+			slug = slug .. "-" .. count
+		end
+		if slug == wanted then
+			vim.cmd.normal({ args = { heading.row .. "Gzv" }, bang = true })
+			return
 		end
 	end
 	notify_error(("Heading #%s was not found"):format(fragment))

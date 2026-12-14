@@ -59,6 +59,14 @@ local function test_markdown_editing()
 	)
 	assert_equal(3, vim.fn.line("."), "code fence cursor line")
 
+	vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "example", "```" })
+	markdown_keys("GVk<leader>mcmarkdown<Esc>")
+	assert_equal(
+		{ "````markdown", "example", "```", "````" },
+		vim.api.nvim_buf_get_lines(buf, 0, -1, false),
+		"code selection accepts a language and protects nested fences"
+	)
+
 	vim.bo.filetype = "lua"
 	assert_equal("", vim.fn.maparg("<leader>mq", "x"), "quote map is Markdown-only")
 	assert_equal("", vim.fn.maparg("<leader>mc", "n"), "fence map is Markdown-only")
@@ -69,6 +77,29 @@ local function test_markdown_editing()
 	)
 	vim.bo.filetype = "markdown"
 	assert_equal(1, vim.fn.maparg("<leader>mc", "n", false, true).buffer, "reattach")
+	vim.api.nvim_buf_delete(buf, { force = true })
+end
+
+local function test_markdown_writing()
+	local buf = vim.api.nvim_create_buf(true, false)
+	vim.api.nvim_set_current_buf(buf)
+	vim.bo.filetype = "markdown"
+	local function edit(keys)
+		vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "" })
+		markdown_keys("gg0" .. keys)
+		return vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+	end
+
+	assert_equal({ "**中文**" }, edit("i中文<Esc><leader>mb"), "format the word")
+	assert_equal({ "## 标题" }, edit("<leader>m2标题<Esc>"), "type a new heading")
+	markdown_keys("<leader>m0")
+	assert_equal("标题", vim.api.nvim_get_current_line(), "clear heading")
+	vim.bo.filetype = "text"
+	for _, key in ipairs({
+		"<leader>mb",
+	}) do
+		assert_equal("", vim.fn.maparg(key, "n"), "Markdown-only " .. key)
+	end
 	vim.api.nvim_buf_delete(buf, { force = true })
 end
 
@@ -139,5 +170,15 @@ local function test_markdown_links()
 end
 
 test_markdown_editing()
+test_markdown_writing()
 test_markdown_links()
 print("mochimarkdown.nvim smoke tests passed")
+
+if arg[1] == "--plenary" then
+	vim.opt.runtimepath:append(
+		vim.fs.joinpath(vim.fn.stdpath("data"), "lazy", "plenary.nvim")
+	)
+	require("plenary.test_harness").test_directory("tests", {
+		minimal_init = "tests/minimal_init.lua",
+	})
+end

@@ -2,6 +2,31 @@
 
 local M = {}
 
+function M.wrap_selection()
+	if not vim.bo.modifiable then
+		vim.notify("Markdown: buffer is not modifiable", vim.log.levels.WARN)
+		return
+	end
+	local anchor, cursor = vim.fn.line("v"), vim.fn.line(".")
+	local first, last = math.min(anchor, cursor) - 1, math.max(anchor, cursor)
+	local lines = vim.api.nvim_buf_get_lines(0, first, last, true)
+	-- A closing fence in the selected example must not terminate this one.
+	local width = 3
+	for _, line in ipairs(lines) do
+		local run = line:match("^%s*(`+)")
+		if run then
+			width = math.max(width, #run + 1)
+		end
+	end
+	local fence = ("`"):rep(width)
+	table.insert(lines, 1, fence)
+	table.insert(lines, fence)
+	vim.cmd.normal({ args = { "\27" }, bang = true })
+	vim.api.nvim_buf_set_lines(0, first, last, true, lines)
+	vim.api.nvim_win_set_cursor(0, { first + 1, 0 })
+	vim.cmd.startinsert({ bang = true })
+end
+
 function M.insert()
 	if not vim.bo.modifiable then
 		vim.notify("Markdown: buffer is not modifiable", vim.log.levels.WARN)
