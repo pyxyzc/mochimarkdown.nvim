@@ -1,10 +1,22 @@
 # mochimarkdown.nvim
 
-在 Neovim 里写 Markdown。按回车续写列表和引用，按 Tab 跳到下一个单元格，用 `gx` 跳转到另一篇笔记的标题。
+Write Markdown in Neovim with live rendering.
 
-## 安装
+- Press `Enter` to continue lists, tasks, and blockquotes.
+- Use `Tab` and `Shift-Tab` to move between table cells or adjust list indentation.
+- Follow links with `gx`, even when they point to a heading in another note.
+- See formatted Markdown as you type with the optional [render-markdown.nvim integration](#rendering-and-focus-mode).
 
-需要 Neovim 0.12+ 和 Tree-sitter 的 `markdown`、`markdown_inline` 解析器。核心编辑功能无需其他插件。使用 [lazy.nvim](https://github.com/folke/lazy.nvim) 时，将下面的配置加入插件列表。
+## Requirements
+
+- Neovim 0.12 or later
+- Tree-sitter parsers for `markdown` and `markdown_inline`
+
+The core editing features work without any other plugins.
+
+## Installation
+
+Add this to your [lazy.nvim](https://github.com/folke/lazy.nvim) plugin list.
 
 ```lua
 return {
@@ -12,13 +24,16 @@ return {
 }
 ```
 
-本地开发时，可以把上面的插件声明换成 `{ dir = "~/Code/mochimarkdown.nvim", lazy = false, opts = {} }`。使用其他插件管理器时，将插件加入 `runtimepath`，再调用 `require("mochimarkdown").setup()`。
+For local development, replace `"pyxyzc/mochimarkdown.nvim"` with `dir = "~/Code/mochimarkdown.nvim"`.
+With other plugin managers, add the plugin to `runtimepath` and call `require("mochimarkdown").setup()`.
 
-打开[写作练习页](examples/markdown.md)，在任务上按 `<leader>mx` 切换状态，按 `A` 再回车添加下一项。运行 `:checkhealth mochimarkdown` 检查解析器和可选插件。
+Run `:checkhealth mochimarkdown` to check the parsers and optional plugins.
+To try it out, open the [practice note](examples/markdown.md) in Neovim. Press `<leader>mx` on a task to toggle it,
+then press `A` followed by `Enter` to add another task.
 
-## 配置
+## Configuration
 
-默认选项如下。使用 lazy.nvim 时可直接把选项写入上面的 `opts`。
+These are the defaults. With lazy.nvim, pass any overrides in `opts`.
 
 ```lua
 require("mochimarkdown").setup({
@@ -28,79 +43,97 @@ require("mochimarkdown").setup({
 })
 ```
 
-- `prefix` 指定写作快捷键的前缀。例如改为 `"<localleader>m"` 后，切换任务状态使用 `<localleader>mx`。
-- `map_cr` 控制是否在 Markdown 缓冲区映射回车。如果补全插件已接管回车，可设为 `false`。处理完补全后，在 Markdown 中将回车交给 `<Ignore><Plug>(MochiMarkdownEnter)`，仍能续写列表和引用。
-- `enter_fallback` 是普通换行的回调。默认使用原生回车。自定义回调需要返回已编码的按键串，例如 `function() return vim.keycode("<CR>") end`。使用 nvim-autopairs 时，可返回 `require("nvim-autopairs").completion_confirm()`。
+- `prefix` sets the prefix for writing commands. If you set it to `"<localleader>m"`, press `<localleader>mx`
+  to toggle a task.
+- `map_cr` controls the `Enter` mapping in Markdown buffers. Set it to `false` if a completion plugin handles `Enter`.
+  When there's nothing to confirm, have your Markdown mapping send `<Ignore><Plug>(MochiMarkdownEnter)`
+  to continue lists and blockquotes.
+- `enter_fallback` lets you customize how `Enter` inserts a regular newline. The default is Neovim's built-in behavior.
+  A custom callback must return encoded keys, as in `function() return vim.keycode("<CR>") end`.
+  With nvim-autopairs, the callback can return `require("nvim-autopairs").completion_confirm()`.
 
-## 快捷键
+## Keymaps
 
-快捷键只在 Markdown 缓冲区生效。`<leader>` 沿用你的配置，Neovim 默认使用反斜杠。长段落按窗口宽度折行，文件内容保持不变。
+These mappings apply only to Markdown buffers. They use your configured `<leader>` key, which defaults to `\`.
+Long paragraphs wrap at the window edge without adding line breaks to the file.
 
-| 按键 | 模式 | 用法 |
+| Key | Mode | Action |
 | --- | --- | --- |
-| `j` / `k` | 普通、可视 | 按屏幕行移动。带计数时按文件行移动，如 `3j` |
-| `<leader>mo` | 普通 | 搜索文档大纲并跳转。`<C-o>` 返回 |
-| `<leader>m1` … `<leader>m6` / `<leader>m0` | 普通 | 设置标题级别或还原正文。在空行设置标题后可直接输入 |
-| `<leader>mb` / `<leader>mi` | 普通、可视 | 切换当前词或单行选区的粗体、斜体 |
-| `<leader>me` / `<leader>ms` | 普通、可视 | 切换行内代码、删除线 |
-| `<leader>ml` | 普通、可视 | 把当前词或单行选区变成链接，光标进入圆括号 |
-| `gx` | 普通 | 打开光标下的链接，支持相对路径和标题锚点 |
-| `<leader>mq` | 可视 | 为选中的行添加一级引用，整段已引用时移除最外层引用 |
-| `<leader>mc` | 普通、可视 | 插入空代码块，或用代码块包裹选中行并输入语言名 |
-| `<leader>mx` | 普通 | 把当前行变成任务，再按切换完成状态 |
-| `<CR>` | 插入 | 续写列表、任务和引用。编号递增，新任务重置为未完成，空项回车退出 |
-| `<leader>mt` | 普通 | 插入两列表格。用计数指定列数，如 `3<leader>mt` |
-| `<Tab>` / `<S-Tab>` | 插入 | 在表格中前进或后退一格，末格前进新增行。在列表标记后调整缩进。活动代码片段优先 |
-| `<leader>mr` | 普通 | 切换排版与源码，需要 render-markdown.nvim |
-| `<leader>mz` | 普通 | 切换专注写作模式，需要 zen-mode.nvim |
+| `j` / `k` | Normal, Visual | Move by screen line. With a count, move by file line instead, as in `3j`. |
+| `<leader>mo` | Normal | Pick a heading from the outline. Press `<C-o>` to jump back. |
+| `<leader>m1` … `<leader>m6` / `<leader>m0` | Normal | Set the heading level or use `0` to remove the heading marker. On a blank line, setting a level starts Insert mode. |
+| `<leader>mb` / `<leader>mi` | Normal, Visual | Toggle bold or italics on the current word or a single-line selection. |
+| `<leader>me` / `<leader>ms` | Normal, Visual | Toggle inline code or strikethrough on the current word or a single-line selection. |
+| `<leader>ml` | Normal, Visual | Turn the current word or a single-line selection into a link and place the cursor inside the parentheses. |
+| `gx` | Normal | Open the link under the cursor. Supports relative paths and heading anchors. |
+| `<leader>mq` | Visual | Add a blockquote level to the selected lines. If all lines are quoted, remove the outermost level. |
+| `<leader>mc` | Normal, Visual | Insert a fenced code block or wrap the selected lines in one, then type the language name. |
+| `<leader>mx` | Normal | Turn the current line into a task or toggle an existing task. |
+| `<CR>` | Insert | Continue a list, task, or blockquote. Numbers increment and new tasks start unchecked. Press Enter on an empty item to exit. |
+| `<leader>mt` | Normal | Insert a two-column table. Use a count to set the number of columns, as in `3<leader>mt`. |
+| `<Tab>` / `<S-Tab>` | Insert | Move to the next or previous cell. Tab in the last cell adds a row. After a list marker, indent or unindent the item. Active snippet jumps take priority. |
+| `<leader>mr` | Normal | Toggle live rendering in the current buffer. Requires render-markdown.nvim. |
+| `<leader>mz` | Normal | Toggle focus mode. Requires zen-mode.nvim. |
 
-## 排版和专注写作
+## Rendering and focus mode
 
-按需将以下声明加入同一个 lazy.nvim 插件列表。若已配置这些插件，可在原有的 `opts` 中使用相应函数。
+[render-markdown.nvim](https://github.com/MeanderingProgrammer/render-markdown.nvim) renders Markdown in the editor
+and reveals the source on the current line or in the selection. The preset skips files larger than 2 MB.
 
-```lua
-{
-	"MeanderingProgrammer/render-markdown.nvim",
-	event = "BufReadPre *.md,*.markdown,*.mdown,*.mkd",
-	ft = "markdown",
-	dependencies = { "nvim-tree/nvim-web-devicons" },
-	opts = function()
-		return require("mochimarkdown").render_opts()
-	end,
-},
-{
-	"folke/zen-mode.nvim",
-	cmd = "ZenMode",
-	opts = function()
-		return require("mochimarkdown").zen_opts()
-	end,
-},
-```
+[zen-mode.nvim](https://github.com/folke/zen-mode.nvim) centers your text in a 96-column window
+and hides line numbers, signs, and the fold column.
 
-[render-markdown.nvim](https://github.com/MeanderingProgrammer/render-markdown.nvim) 在编辑区直接排版，光标所在行或选区显示源码。默认跳过超过 2 MB 的文件。[Zen Mode](https://github.com/folke/zen-mode.nvim) 将正文居中，宽度设为 96 列，并隐藏行号和侧栏。
-
-使用 [Tokyo Night](https://github.com/folke/tokyonight.nvim) 时，可将下面的回调加入主题配置，让标题、代码、链接等元素在源码和排版视图中使用一致的配色。
+Add either or both plugins to your lazy.nvim configuration. If you already use them, you can call
+`render_opts()` or `zen_opts()` from your existing `opts` functions.
 
 ```lua
-on_highlights = function(hl, colors)
-	require("mochimarkdown").on_highlights(hl, colors)
-end,
+return {
+	{
+		"MeanderingProgrammer/render-markdown.nvim",
+		event = "BufReadPre *.md,*.markdown,*.mdown,*.mkd",
+		ft = "markdown",
+		dependencies = { "nvim-tree/nvim-web-devicons" },
+		opts = function()
+			return require("mochimarkdown").render_opts()
+		end,
+	},
+	{
+		"folke/zen-mode.nvim",
+		cmd = "ZenMode",
+		opts = function()
+			return require("mochimarkdown").zen_opts()
+		end,
+	},
+}
 ```
 
-## 测试
+If you use [Tokyo Night](https://github.com/folke/tokyonight.nvim), add this callback to your theme configuration
+to keep heading, code, and link colors consistent between the source and rendered views.
 
-在插件根目录运行无头测试。
+```lua
+require("tokyonight").setup({
+	on_highlights = function(hl, colors)
+		require("mochimarkdown").on_highlights(hl, colors)
+	end,
+})
+```
+
+## Tests
+
+Run the smoke tests from the plugin root.
 
 ```sh
 nvim --headless -u tests/minimal_init.lua -l tests/run.lua
 ```
 
-安装 [plenary.nvim](https://github.com/nvim-lua/plenary.nvim) 后可运行完整测试。默认从 `stdpath("data")/lazy/` 查找本地依赖。主题集成测试还需安装 Tokyo Night 和 render-markdown.nvim。
+For the full suite, install [plenary.nvim](https://github.com/nvim-lua/plenary.nvim).
+The theme integration tests also need Tokyo Night and render-markdown.nvim.
+The test runner looks for plugins in `stdpath("data")/lazy/` by default.
 
 ```sh
 nvim --headless -u tests/minimal_init.lua -l tests/run.lua --plenary
 ```
 
-## 许可证
+## License
 
 [GPL-3.0-only](LICENSE)
