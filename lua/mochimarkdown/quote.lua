@@ -40,6 +40,7 @@ function M.toggle_selection()
 	end
 
 	vim.api.nvim_buf_set_lines(0, first, last, true, lines)
+	vim.cmd.normal({ args = { "\27" }, bang = true })
 end
 
 return M

@@ -57,13 +57,21 @@ require("mochimarkdown").setup({
 These mappings apply only to Markdown buffers. They use your configured `<leader>` key, which defaults to `\`.
 Long paragraphs wrap at the window edge without adding line breaks to the file.
 
+Use `v` for part of a line or `V` for one or more whole lines. For example, `V2j<leader>mb` bolds
+three lines individually. It skips blank lines and code blocks, and keeps heading, list and quote
+markers outside the formatting. If only some lines are bold, it bolds the rest. If all are bold,
+it removes the bold formatting.
+
+Toggling an inline style or a blockquote returns you to Normal mode. Press `gv` to reselect the text
+or `u` to undo the whole change.
+
 | Key | Mode | Action |
 | --- | --- | --- |
 | `j` / `k` | Normal, Visual | Move by screen line. With a count, move by file line instead, as in `3j`. |
 | `<leader>mo` | Normal | Pick a heading from the outline. Press `<C-o>` to jump back. |
 | `<leader>m1` … `<leader>m6` / `<leader>m0` | Normal | Set the heading level or use `0` to remove the heading marker. On a blank line, setting a level starts Insert mode. |
-| `<leader>mb` / `<leader>mi` | Normal, Visual | Toggle bold or italics on the current word or a single-line selection. |
-| `<leader>me` / `<leader>ms` | Normal, Visual | Toggle inline code or strikethrough on the current word or a single-line selection. |
+| `<leader>mb` / `<leader>mi` | Normal, Visual | Toggle bold or italics on the current word, selected text or selected lines. |
+| `<leader>me` / `<leader>ms` | Normal, Visual | Toggle inline code or strikethrough on the current word, selected text or selected lines. |
 | `<leader>ml` | Normal, Visual | Turn the current word or a single-line selection into a link and place the cursor inside the parentheses. |
 | `gx` | Normal | Open the link under the cursor. Supports relative paths and heading anchors. |
 | `<leader>mq` | Visual | Add a blockquote level to the selected lines. If all lines are quoted, remove the outermost level. |

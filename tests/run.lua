@@ -36,8 +36,9 @@ local function test_markdown_editing()
 		vim.api.nvim_buf_get_lines(buf, 0, -1, false),
 		"reversed visual selection adds one quote level"
 	)
-	assert_equal("V", vim.fn.mode(), "quote toggle keeps visual mode")
-	markdown_keys("<leader>mq<Esc>")
+	assert_equal("n", vim.fn.mode(), "quote toggle returns to normal mode")
+	markdown_keys("gv<leader>mq")
+	assert_equal("n", vim.fn.mode(), "removing a quote returns to normal mode")
 	assert_equal(
 		original,
 		vim.api.nvim_buf_get_lines(buf, 0, -1, false),
@@ -48,6 +49,22 @@ local function test_markdown_editing()
 		{ ">     code", ">", "> > nested" },
 		vim.api.nvim_buf_get_lines(buf, 1, 4, false),
 		"single undo restores the quote"
+	)
+
+	local prose = { "before", "第一行", "", "  second line  ", "after" }
+	vim.api.nvim_buf_set_lines(buf, 0, -1, false, prose)
+	markdown_keys("2GV2j<leader>mb")
+	assert_equal(
+		{ "before", "**第一行**", "", "  **second line**  ", "after" },
+		vim.api.nvim_buf_get_lines(buf, 0, -1, false),
+		"linewise bold skips blanks and keeps surrounding spaces"
+	)
+	assert_equal("n", vim.fn.mode(), "multiline bold returns to normal mode")
+	markdown_keys("u")
+	assert_equal(
+		prose,
+		vim.api.nvim_buf_get_lines(buf, 0, -1, false),
+		"one undo restores all selected lines"
 	)
 
 	vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "before", "", "after" })
@@ -117,6 +134,14 @@ local function test_markdown_writing()
 		"ordinary Enter works without autopairs"
 	)
 	assert_equal({ "**中文**" }, edit("i中文<Esc><leader>mb"), "format the word")
+	assert_equal(
+		{ "**整行 加粗**" },
+		edit("i整行 加粗<Esc>V<leader>mb"),
+		"bold the selected line"
+	)
+	assert_equal("n", vim.fn.mode(), "bold returns to normal mode")
+	markdown_keys("<leader>mb")
+	assert_equal("整行 加粗", vim.api.nvim_get_current_line(), "unbold the phrase")
 	assert_equal({ "## 标题" }, edit("<leader>m2标题<Esc>"), "type a new heading")
 	markdown_keys("<leader>m0")
 	assert_equal("标题", vim.api.nvim_get_current_line(), "clear heading")

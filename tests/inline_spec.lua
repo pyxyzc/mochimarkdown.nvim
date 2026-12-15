@@ -46,24 +46,111 @@ describe("Markdown inline formatting", function()
 		assert.equals(#"two words and 待 " + 1, vim.fn.col("."))
 	end)
 
-	it("keeps a reversed UTF-8 selection active without yanking", function()
+	it("leaves a reversed UTF-8 selection available to gv without yanking", function()
 		local saved = vim.fn.getreg('"')
 		vim.api.nvim_set_current_line("开头 中 文🎈 结尾")
 		keys("6lv3h,s")
 		assert.equals("开头 ~~中 文🎈~~ 结尾", vim.api.nvim_get_current_line())
-		keys(",s,c")
+		assert.equals("n", vim.fn.mode())
+		assert.equals(#"开头 ~~" + 1, vim.fn.col("."))
+		keys("gv,s")
+		assert.equals("开头 中 文🎈 结尾", vim.api.nvim_get_current_line())
+		assert.equals("n", vim.fn.mode())
+		keys("gv,c")
 		assert.equals("开头 `中 文🎈` 结尾", vim.api.nvim_get_current_line())
+		assert.equals("n", vim.fn.mode())
 		assert.equals(saved, vim.fn.getreg('"'))
-		keys("<Esc>u")
+		keys("u")
 		assert.equals("开头 中 文🎈 结尾", vim.api.nvim_get_current_line())
 	end)
 
-	it("recognizes selected delimiters and preserves surrounding spaces", function()
+	it("keeps the cursor on the same letter when toggling a whole line", function()
 		vim.api.nvim_set_current_line("  **two words** ")
-		keys("V,b")
+		keys("6lV,b")
 		assert.equals("  two words ", vim.api.nvim_get_current_line())
-		keys(",b")
+		assert.equals("n", vim.fn.mode())
+		assert.equals(5, vim.fn.col("."))
+		keys("V,b")
 		assert.equals("  **two words** ", vim.api.nvim_get_current_line())
+		assert.equals("n", vim.fn.mode())
+		assert.equals(7, vim.fn.col("."))
+		assert.equals("V", vim.fn.visualmode())
+	end)
+
+	it("completes a mixed selection and clears its style with gv", function()
+		local saved = vim.fn.getreg('"')
+		local lines = { "before", "中文🎈", " \t", "**already**", "last", "after" }
+		vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+		keys("5G$V3k,b")
+		assert.same(
+			{ "before", "**中文🎈**", " \t", "**already**", "**last**", "after" },
+			vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+		)
+		assert.equals("n", vim.fn.mode())
+		assert.same({ 2, #"**中文" }, vim.api.nvim_win_get_cursor(0))
+		keys("gv,b")
+		assert.same(
+			{ "before", "中文🎈", " \t", "already", "last", "after" },
+			vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+		)
+		assert.equals("n", vim.fn.mode())
+		assert.equals(saved, vim.fn.getreg('"'))
+	end)
+
+	it("styles only the prose in headings, tasks and quoted paragraphs", function()
+		local lines =
+			{ "## 标题", "- [ ] item", "> first", "> next", "```", "a", "```" }
+		vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+		keys("ggVG,b")
+		assert.same({
+			"## **标题**",
+			"- [ ] **item**",
+			"> **first**",
+			"> **next**",
+			"```",
+			"a",
+			"```",
+		}, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+		keys("gv,b")
+		assert.same(lines, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+	end)
+
+	it("keeps separate bold spans and empty task markers intact", function()
+		local lines = { "- **one** and **two**", "- [ ] ", "- **three**" }
+		vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+		keys("ggVG,b")
+		assert.same(
+			{ "- ****one** and **two****", "- [ ] ", "- **three**" },
+			vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+		)
+		keys("gv,b")
+		assert.same(
+			{ "- **one** and **two**", "- [ ] ", "- three" },
+			vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+		)
+	end)
+
+	it("applies each inline style per line and preserves nested emphasis", function()
+		vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "**one**", "two" })
+		keys("ggVj,i")
+		assert.same(
+			{ "***one***", "*two*" },
+			vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+		)
+		keys("gv,igv,sgv,c")
+		assert.same(
+			{ "`~~**one**~~`", "`~~two~~`" },
+			vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+		)
+		assert.equals("n", vim.fn.mode())
+	end)
+
+	it("leaves blank selections unchanged and returns to normal mode", function()
+		vim.api.nvim_buf_set_lines(buf, 0, -1, false, { " ", "", "\t" })
+		local tick = vim.api.nvim_buf_get_changedtick(buf)
+		keys("ggVG,b")
+		assert.equals("n", vim.fn.mode())
+		assert.equals(tick, vim.api.nvim_buf_get_changedtick(buf))
 	end)
 
 	it("respects exclusive selection at a multibyte boundary", function()
@@ -71,7 +158,8 @@ describe("Markdown inline formatting", function()
 		vim.api.nvim_set_current_line("文字内容")
 		keys("v2l,b")
 		assert.equals("**文字**内容", vim.api.nvim_get_current_line())
-		keys(",b")
+		assert.equals("n", vim.fn.mode())
+		keys("gv,b")
 		assert.equals("文字内容", vim.api.nvim_get_current_line())
 	end)
 
