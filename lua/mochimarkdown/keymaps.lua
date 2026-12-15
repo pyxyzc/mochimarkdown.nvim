@@ -17,7 +17,7 @@ function M.attach(buf, opts)
 	local undo = {
 		"unlet! b:mochimarkdown_attached",
 		"call v:lua.require'mochimarkdown.window'.reset()",
-		"setlocal formatoptions<",
+		"setlocal formatoptions< formatlistpat<",
 	}
 	local function map(modes, key, action, desc, map_opts)
 		local options = map_opts or {}
@@ -31,6 +31,8 @@ function M.attach(buf, opts)
 	end
 
 	vim.opt_local.formatoptions:remove({ "t", "r", "o" })
+	-- Reserve the quote bar on wrapped screen lines, as for list markers.
+	vim.bo[buf].formatlistpat = vim.bo[buf].formatlistpat .. [[\|^\s*\%(>\s*\)\+]]
 	for _, key in ipairs({ "j", "k" }) do
 		map("nx", key, function()
 			return vim.v.count == 0 and "g" .. key or key
@@ -86,7 +88,7 @@ function M.attach(buf, opts)
 	map("n", prefix .. "t", tables.insert, "Insert table")
 	map("n", prefix .. "z", function()
 		if available("ZenMode", "zen-mode.nvim") then
-			vim.cmd.ZenMode()
+			require("mochimarkdown.window").toggle_zen()
 		end
 	end, "Toggle focused writing")
 	map("n", prefix .. "r", function()

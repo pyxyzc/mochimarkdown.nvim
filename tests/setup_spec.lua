@@ -73,6 +73,50 @@ describe("mochimarkdown.setup", function()
 	end)
 
 	it(
+		"wraps Chinese paragraphs to fit the window without changing the text",
+		function()
+			local text = {
+				"# 阅读",
+				"",
+				"一段很长的中文，夹着 **Markdown** 格式。",
+			}
+			local global = vim.go.linebreak
+			vim.api.nvim_buf_set_lines(buf, 0, -1, false, text)
+			vim.bo.filetype = "markdown"
+			assert.is_true(vim.wo.wrap)
+			assert.is_false(vim.wo.linebreak)
+			assert.is_true(vim.wo.breakindent)
+			assert.equals("list:-1", vim.wo.breakindentopt)
+			assert.equals("> ", vim.fn.matchstr("> 引用", vim.bo.formatlistpat))
+			assert.equals(">", vim.fn.matchstr(">没有空格", vim.bo.formatlistpat))
+			assert.equals("> > ", vim.fn.matchstr("> > 嵌套", vim.bo.formatlistpat))
+			assert.same(text, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+			assert.equals(global, vim.go.linebreak)
+			vim.bo.filetype = "text"
+			assert.equals("", vim.fn.matchstr("> 引用", vim.bo.formatlistpat))
+			assert.equals(vim.go.breakindentopt, vim.wo.breakindentopt)
+		end
+	)
+
+	it("switches a new note to Chinese wrapping in every split", function()
+		vim.bo.filetype = "markdown"
+		local first = vim.api.nvim_get_current_win()
+		vim.cmd.vsplit()
+		vim.api.nvim_set_current_line("Keep English words together.")
+		vim.api.nvim_exec_autocmds("TextChanged", { buffer = buf })
+		assert.is_true(vim.wo.linebreak)
+		vim.api.nvim_set_current_line("现在开始写一段中文。")
+		vim.api.nvim_exec_autocmds("TextChangedI", { buffer = buf })
+		assert.is_false(vim.wo.linebreak)
+		assert.is_false(vim.wo[first].linebreak)
+		vim.cmd.close()
+		vim.bo.filetype = "text"
+		vim.api.nvim_set_current_line("English only.")
+		vim.bo.filetype = "markdown"
+		assert.is_true(vim.wo.linebreak)
+	end)
+
+	it(
 		"lets an existing Enter mapping delegate to lists and its own fallback",
 		function()
 			vim.bo.filetype = "markdown"
@@ -102,8 +146,10 @@ describe("mochimarkdown.setup", function()
 
 		vim.wo.winhighlight = ""
 		local zen = markdown.zen_opts()
-		assert.equals(96, zen.window.width)
-		zen.on_open()
+		assert.equals(84, zen.window.width)
+		assert.equals(0, zen.plugins.options.laststatus)
+		assert.equals(0, zen.plugins.options.showtabline)
+		zen.on_open(vim.api.nvim_get_current_win())
 		assert.equals("MarkdownVisual", vim.opt_local.winhighlight:get().Visual)
 	end)
 end)

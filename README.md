@@ -89,11 +89,17 @@ or `u` to undo the whole change.
 
 ## Rendering and focus mode
 
-[render-markdown.nvim](https://github.com/MeanderingProgrammer/render-markdown.nvim) renders Markdown in the editor
-and reveals the source on the current line or in the selection. The preset skips files larger than 2 MB.
+[render-markdown.nvim](https://github.com/MeanderingProgrammer/render-markdown.nvim) keeps paragraphs formatted
+as you move through them in Normal mode. Insert mode reveals the source on the current line and Visual mode
+reveals it in the selection. Press `Esc` to return to the rendered text. The preset hides line numbers, signs,
+and the cursor line highlight while rendering. Files larger than 2 MB skip rendering.
 
-[zen-mode.nvim](https://github.com/folke/zen-mode.nvim) centers your text in a 96-column window
-and hides line numbers, signs, and the fold column.
+[zen-mode.nvim](https://github.com/folke/zen-mode.nvim) centers your text in a window up to 84 columns wide
+and hides the tab line and status line. Use `<leader>mz` to return to the current note after following a link.
+
+English prose wraps at word boundaries. A run of six Han or kana characters in the first 80 lines or on a line
+you edit switches the note to screen-width wrapping. This keeps long Chinese phrases from leaving gaps at the
+right edge. Wrapped lists and quotes keep their indentation. The file's line breaks stay intact.
 
 Add either or both plugins to your lazy.nvim configuration. If you already use them, you can call
 `render_opts()` or `zen_opts()` from your existing `opts` functions.
@@ -139,7 +145,7 @@ nvim --headless -u tests/minimal_init.lua -l tests/run.lua
 ```
 
 For the full suite, install [plenary.nvim](https://github.com/nvim-lua/plenary.nvim).
-The theme integration tests also need Tokyo Night and render-markdown.nvim.
+The theme tests also need Tokyo Night and render-markdown.nvim. The focus test needs zen-mode.nvim.
 The test runner looks for plugins in `stdpath("data")/lazy/` by default.
 
 ```sh

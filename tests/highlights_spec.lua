@@ -28,19 +28,38 @@ describe("Tokyo Night Markdown", function()
 	vim.cmd.colorscheme("tokyonight")
 	vim.cmd.runtime("plugin/render-markdown.lua")
 
-	it("keeps heading markers, titles and bars in sync across theme changes", function()
+	it("keeps the heading hierarchy legible on both page colors", function()
 		local night = hl("RenderMarkdownH1").fg
 		for _, style in ipairs({ "day", "night" }) do
 			vim.cmd.colorscheme("tokyonight-" .. style)
+			local page = hl("MarkdownNormal")
+			assert.equals(style == "night", page.fg > page.bg)
+			assert.equals(page.bg, hl("MarkdownEndOfBuffer").fg)
+			assert.is_true(hl("RenderMarkdownLink").underline)
 			for level = 1, 6 do
 				local title = hl("@markup.heading." .. level .. ".markdown")
 				local marker = "RenderMarkdownH" .. level
 				assert.is_number(title.fg)
-				assert.is_number(title.bg)
+				assert.is_true(title.bold)
+				assert.is_nil(title.bg)
 				assert.equals(title.fg, hl(marker).fg)
-				assert.equals(title.bg, hl(marker .. "Bg").bg)
+				if level > 1 then
+					assert.equals(page.bg, hl(marker .. "Bg").bg)
+				end
 			end
 			assert.equals(style == "night", night == hl("RenderMarkdownH1").fg)
+		end
+	end)
+
+	it("keeps rendered paragraphs stable while navigating in Normal mode", function()
+		local opts = markdown.render_opts()
+		require("render-markdown").setup(opts)
+		assert.same({}, require("render-markdown.state").validate())
+		assert.same({ "n", "c" }, opts.anti_conceal.disabled_modes)
+		assert.equals("nc", opts.win_options.concealcursor.rendered)
+		for _, key in ipairs({ "number", "relativenumber", "cursorline" }) do
+			assert.is_false(opts.win_options[key].rendered)
+			assert.equals(vim.go[key], opts.win_options[key].default)
 		end
 	end)
 
@@ -66,7 +85,10 @@ describe("Markdown window highlights", function()
 		vim.opt_local.winhighlight = custom
 		vim.bo.filetype = "markdown"
 		assert.is_true(vim.wo.linebreak)
-		assert.equals(custom, vim.wo.winhighlight)
+		local groups = vim.opt_local.winhighlight:get()
+		assert.equals("Search", groups.Visual)
+		assert.equals("Comment", groups.WinSeparator)
+		assert.equals("MarkdownNormal", groups.Normal)
 		vim.bo.filetype = "text"
 		assert.is_false(vim.wo.linebreak)
 		assert.is_false(vim.wo.breakindent)

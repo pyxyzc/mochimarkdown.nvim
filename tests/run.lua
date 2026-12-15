@@ -22,6 +22,9 @@ local function test_markdown_editing()
 	-- A filetype-based loader can call setup after Markdown is already open.
 	local markdown = require("mochimarkdown")
 	markdown.setup()
+	local preset = markdown.render_opts()
+	assert_equal("nc", preset.win_options.concealcursor.rendered, "stable Normal mode")
+	assert_equal(84, markdown.zen_opts().window.width, "focused writing width")
 	assert_equal(1, vim.fn.maparg("<leader>mc", "n", false, true).buffer, "late setup")
 	local undo = vim.b.undo_ftplugin
 	markdown.setup()

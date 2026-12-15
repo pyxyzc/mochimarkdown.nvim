@@ -21,50 +21,93 @@ end
 
 local M = {}
 
+local function rendered_options()
+	local options = {}
+	for name, value in pairs({
+		number = false,
+		relativenumber = false,
+		cursorline = false,
+		signcolumn = "no",
+		statuscolumn = "  ",
+		concealcursor = "nc",
+	}) do
+		options[name] = { default = vim.go[name], rendered = value }
+	end
+	return options
+end
+
 function M.render_opts()
 	return {
-		-- Reveal the edited line or selection without switching the rest to source.
+		-- Normal-mode navigation should not reflow a paragraph at every link.
+		-- Reveal source on the edited line or the active selection.
 		render_modes = { "n", "i", "c", "v", "V", "\22", "R" },
-		anti_conceal = { enabled = true, above = 0, below = 0 },
-		debounce = 45,
+		win_options = rendered_options(),
+		anti_conceal = {
+			disabled_modes = { "n", "c" },
+			ignore = { head_border = true, table_border = true },
+		},
+		debounce = 30,
 		max_file_size = 2,
 		nested = false,
 		on = { attach = track_filetype },
 		sign = { enabled = false },
 		link = {
-			wiki = { scope_highlight = "RenderMarkdownWikiLink" },
+			hyperlink = "",
+			email = "",
+			image = "▧ ",
+			footnote = { icon = "" },
+			wiki = { icon = "", scope_highlight = "RenderMarkdownWikiLink" },
+			image_custom = false,
+			custom = { web = { icon = "", priority = 100 } },
 		},
 		heading = {
 			position = "inline",
-			icons = { " H1  ", " H2  ", " H3  ", " H4  ", " H5  ", " H6  " },
-			width = { "full", "full", "block" },
-			right_pad = 1,
+			icons = { "" },
+			border = { true, false },
+			border_virtual = true,
+			above = " ",
+			below = "─",
 		},
 		code = {
-			language_pad = 1,
+			language_icon = false,
+			language_pad = 2,
 			highlight_language = "RenderMarkdownCodeInfo",
-			border = "thin",
+			border = "thick",
+			left_pad = 2,
+			right_pad = 2,
+			width = "block",
+			min_width = 56,
 		},
-		quote = { icon = "▎" },
+		quote = { icon = "│", repeat_linebreak = true },
 		bullet = { icons = { "•", "◦" } },
 		checkbox = {
-			checked = { scope_highlight = "@markup.strikethrough.markdown_inline" },
+			right_pad = 0,
+			custom = { todo = { rendered = "◫ " } },
+			unchecked = { icon = "□ " },
+			checked = {
+				icon = "✓ ",
+				scope_highlight = "@markup.strikethrough.markdown_inline",
+			},
 		},
-		pipe_table = { preset = "round", cell = "trimmed" },
+		pipe_table = { cell = "trimmed", border_virtual = true, min_width = 6 },
+		callout = {
+			-- Overlay the full source token, including the [! ] punctuation.
+			note = { rendered = "Note   " },
+			tip = { rendered = "Tip   " },
+			important = { rendered = "Important   " },
+			warning = { rendered = "Warning   " },
+			caution = { rendered = "Caution   " },
+		},
 		latex = { enabled = false },
 	}
 end
 
 function M.zen_opts()
 	return {
-		-- Zen creates a float with its own window highlights.
-		on_open = function()
-			if vim.bo.filetype == "markdown" then
-				require("mochimarkdown.window").apply()
-			end
-		end,
+		on_open = require("mochimarkdown.window").zen_open,
 		window = {
-			width = 96,
+			width = 84,
+			backdrop = 1,
 			options = {
 				number = false,
 				relativenumber = false,
@@ -73,7 +116,10 @@ function M.zen_opts()
 				cursorline = false,
 			},
 		},
-		plugins = { twilight = { enabled = false } },
+		plugins = {
+			twilight = { enabled = false },
+			options = { showtabline = 0, laststatus = 0 },
+		},
 	}
 end
 
