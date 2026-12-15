@@ -67,6 +67,22 @@ local function test_markdown_editing()
 		"one undo restores all selected lines"
 	)
 
+	local paragraph = { "开头甲乙", "中间一行", "丙丁结尾" }
+	vim.api.nvim_buf_set_lines(buf, 0, -1, false, paragraph)
+	markdown_keys("gg02lv2j0l<leader>mb")
+	assert_equal(
+		{ "开头**甲乙**", "**中间一行**", "**丙丁**结尾" },
+		vim.api.nvim_buf_get_lines(buf, 0, -1, false),
+		"characterwise bold only formats the selected part of each line"
+	)
+	assert_equal("n", vim.fn.mode(), "characterwise bold returns to normal mode")
+	markdown_keys("gv<leader>mb")
+	assert_equal(
+		paragraph,
+		vim.api.nvim_buf_get_lines(buf, 0, -1, false),
+		"gv toggles the same text across lines"
+	)
+
 	vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "before", "", "after" })
 	markdown_keys("2G<leader>mccontent<Esc>")
 	assert_equal(

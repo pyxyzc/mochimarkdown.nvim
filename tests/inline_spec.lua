@@ -64,6 +64,83 @@ describe("Markdown inline formatting", function()
 		assert.equals("开头 中 文🎈 结尾", vim.api.nvim_get_current_line())
 	end)
 
+	it("limits reversed selections to the selected text across lines", function()
+		local saved = vim.fn.getreg('"')
+		local lines =
+			{ "before", "a 中🎈", "", "- [ ] task", "末尾 rest", "after" }
+		vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+		keys("5G0lv3k02l,b")
+		assert.same({
+			"before",
+			"a **中🎈**",
+			"",
+			"- [ ] **task**",
+			"**末尾** rest",
+			"after",
+		}, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+		assert.equals("n", vim.fn.mode())
+		assert.same({ 2, #"a **" }, vim.api.nvim_win_get_cursor(0))
+		assert.equals("v", vim.fn.visualmode())
+		assert.equals(saved, vim.fn.getreg('"'))
+		keys("gv,b")
+		assert.same(lines, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+		keys("5G0lv3k02l,b")
+		keys("u")
+		assert.same(lines, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+	end)
+
+	it("recognizes markers just outside the first and last selected words", function()
+		local lines = { "前**甲乙**", "中间", "**丙丁**后" }
+		vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+		keys("gg03lv2j03l,b")
+		assert.same(
+			{ "前**甲乙**", "**中间**", "**丙丁**后" },
+			vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+		)
+		keys("gv,b")
+		assert.same(
+			{ "前甲乙", "中间", "丙丁后" },
+			vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+		)
+	end)
+
+	it("respects exclusive endpoints across lines and after gv", function()
+		vim.o.selection = "exclusive"
+		local lines = { "head 中文", "**already**", "🎈后面" }
+		vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+		keys("gg05lv2j0l,b")
+		assert.same(
+			{ "head **中文**", "**already**", "**🎈**后面" },
+			vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+		)
+		assert.same({ 3, 2 }, vim.api.nvim_win_get_cursor(0))
+		keys("gv,b")
+		assert.same(
+			{ "head 中文", "already", "🎈后面" },
+			vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+		)
+		keys("gv,s")
+		assert.same(
+			{ "head ~~中文~~", "~~already~~", "~~🎈~~后面" },
+			vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+		)
+	end)
+
+	it("excludes an unselected final line at column zero", function()
+		vim.o.selection = "exclusive"
+		vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "a one", "two", "three" })
+		keys("gg02lv2j0,i")
+		assert.same(
+			{ "a *one*", "*two*", "three" },
+			vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+		)
+		keys("gv,i")
+		assert.same(
+			{ "a one", "two", "three" },
+			vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+		)
+	end)
+
 	it("keeps the cursor on the same letter when toggling a whole line", function()
 		vim.api.nvim_set_current_line("  **two words** ")
 		keys("6lV,b")

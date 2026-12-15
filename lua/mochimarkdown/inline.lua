@@ -40,6 +40,17 @@ local function can_edit()
 	return true
 end
 
+-- getregionpos sorts reversed selections and includes the last UTF-8 byte.
+local function selected_text(line, region, first, last)
+	local left = math.max(first or 1, region[1][3])
+	local right = math.min(last or #line, region[2][3])
+	local raw = line:sub(left, right)
+	local start = raw:find("%S")
+	if start then
+		return left + start - 2, vim.trim(raw)
+	end
+end
+
 local function single_target(marker)
 	local mode = vim.fn.mode()
 	if mode == "\22" or vim.fn.line("v") ~= vim.fn.line(".") then
@@ -65,14 +76,7 @@ local function single_target(marker)
 		type = vim.fn.mode(),
 	})[1]
 	vim.cmd.normal({ args = { "\27" }, bang = true })
-
-	-- getregionpos sorts reversed selections and includes the last UTF-8 byte.
-	local first, last = region[1][3], region[2][3]
-	local raw = line:sub(first, last)
-	local start = raw:find("%S")
-	if start then
-		return first + start - 2, vim.trim(raw)
-	end
+	return selected_text(line, region)
 end
 
 local function marked(left, right, marker)
@@ -120,7 +124,7 @@ local function style_edit(row, line, first, text, marker)
 	}
 end
 
-local function line_edit(node, row, line, marker)
+local function line_edit(node, row, line, region, marker)
 	local top, left = node:start()
 	local prefix = row == top and left or #line:match("^[%s>]*")
 	local start = line:find("%S", prefix + 1)
@@ -139,13 +143,49 @@ local function line_edit(node, row, line, marker)
 	if node:parent():type() == "atx_heading" then
 		text = text:gsub("%s+#+$", "")
 	end
-	return style_edit(row, line, start - 1, text, marker)
+	local first, selected = selected_text(line, region, start, start + #text - 1)
+	if not first then
+		return
+	end
+
+	-- A characterwise selection may start just after an opening delimiter or
+	-- end just before a closing one. Only extend to a matching pair.
+	local last = first + #selected
+	if
+		vim.endswith(line:sub(1, first), marker)
+		and wrapped(row, first - #marker, marker .. selected, marker)
+	then
+		first, selected = first - #marker, marker .. selected
+	elseif
+		vim.startswith(line:sub(last + 1), marker)
+		and wrapped(row, first, selected .. marker, marker)
+	then
+		selected = selected .. marker
+	end
+	return style_edit(row, line, first, selected, marker)
 end
 
-local function toggle_lines(marker, cursor)
-	local anchor = vim.fn.line("v")
-	local first = math.min(anchor, cursor) - 1
-	local last = math.max(anchor, cursor)
+local function last_char(text)
+	return vim.fn.byteidx(text, vim.fn.strchars(text, 1) - 1)
+end
+
+local function selection_end(start, text)
+	local offset = vim.o.selection == "exclusive" and #text or last_char(text)
+	return start + offset
+end
+
+local function set_selection(left, right)
+	-- Neovim can store the two Visual marks in reverse order. Always set both.
+	vim.api.nvim_buf_set_mark(0, "<", left[1], left[2], {})
+	vim.api.nvim_buf_set_mark(0, ">", right[1], right[2], {})
+end
+
+local function toggle_lines(marker, cursor, mode)
+	local regions = vim.fn.getregionpos(vim.fn.getpos("v"), vim.fn.getpos("."), {
+		type = mode,
+	})
+	local first = regions[1][1][2] - 1
+	local last = regions[#regions][2][2]
 	local lines = vim.api.nvim_buf_get_lines(0, first, last, true)
 	local parser = vim.treesitter.get_parser(0, "markdown")
 	if not parser then
@@ -159,7 +199,7 @@ local function toggle_lines(marker, cursor)
 		local top, _, bottom = node:range()
 		for row = math.max(first, top), math.min(last - 1, bottom) do
 			local index = row - first + 1
-			local edit = line_edit(node, row, lines[index], marker)
+			local edit = line_edit(node, row, lines[index], regions[index], marker)
 			if edit then
 				edits[index] = edit
 				remove = remove and edit.remove
@@ -185,6 +225,18 @@ local function toggle_lines(marker, cursor)
 	end
 	-- Leave Visual after the replacement so gv remembers the full line range.
 	vim.cmd.normal({ args = { "\27" }, bang = true })
+	if mode == "v" and next(edits) then
+		local left = vim.api.nvim_buf_get_mark(0, "<")
+		local right = vim.api.nvim_buf_get_mark(0, ">")
+		local opening, ending = edits[1], edits[#lines]
+		if opening then
+			left[2] = math.min(left[2], opening.first)
+		end
+		if ending and ending.remove == remove and right[1] == last then
+			right[2] = selection_end(ending.first, ending.replacement)
+		end
+		set_selection(left, right)
+	end
 	return cursor_edit
 end
 
@@ -194,9 +246,10 @@ function M.toggle(marker)
 	end
 	local row, col = unpack(vim.api.nvim_win_get_cursor(0))
 	local mode = vim.fn.mode()
+	local multiline = mode == "v" and vim.fn.line("v") ~= row
 	local edit
-	if mode == "V" then
-		edit = toggle_lines(marker, row)
+	if mode == "V" or multiline then
+		edit = toggle_lines(marker, row, mode)
 		if not edit then
 			return
 		end
@@ -216,18 +269,15 @@ function M.toggle(marker)
 		)
 	end
 	local start = edit.start
-	local tail = vim.fn.byteidx(edit.text, vim.fn.strchars(edit.text, 1) - 1)
+	local tail = last_char(edit.text)
 	col = col + (edit.remove and -#marker or #marker)
 	vim.api.nvim_win_set_cursor(
 		0,
 		{ row, math.max(start, math.min(start + tail, col)) }
 	)
 
-	-- Keep gv on the contents. Linewise marks already span the entire line.
-	if mode == "v" then
-		local offset = vim.o.selection == "exclusive" and #edit.text or tail
-		vim.api.nvim_buf_set_mark(0, "<", row, start, {})
-		vim.api.nvim_buf_set_mark(0, ">", row, start + offset, {})
+	if mode == "v" and not multiline then
+		set_selection({ row, start }, { row, selection_end(start, edit.text) })
 	end
 end
 

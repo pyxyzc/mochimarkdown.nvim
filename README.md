@@ -57,10 +57,14 @@ require("mochimarkdown").setup({
 These mappings apply only to Markdown buffers. They use your configured `<leader>` key, which defaults to `\`.
 Long paragraphs wrap at the window edge without adding line breaks to the file.
 
-Use `v` for part of a line or `V` for one or more whole lines. For example, `V2j<leader>mb` bolds
-three lines individually. It skips blank lines and code blocks, and keeps heading, list and quote
-markers outside the formatting. If only some lines are bold, it bolds the rest. If all are bold,
-it removes the bold formatting.
+Press `<leader>mb` on a word to bold it, or use `viw` first to see what Vim considers a word.
+Vim groups consecutive Chinese characters together. To bold just `机器学习` in `我喜欢机器学习`,
+place the cursor on `机` and press `v3l<leader>mb` with the default inclusive selection.
+
+Use `v` to select text across lines or `V` to select whole lines. Inline styles apply separately
+to the selected part of each line. For example, `V2j<leader>mb` bolds three lines. It skips blank
+lines and code blocks, and keeps heading, list and quote markers outside the formatting.
+If only some lines are bold, it bolds the rest. If all are bold, it removes the bold formatting.
 
 Toggling an inline style or a blockquote returns you to Normal mode. Press `gv` to reselect the text
 or `u` to undo the whole change.
