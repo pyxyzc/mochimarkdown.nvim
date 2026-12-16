@@ -86,6 +86,9 @@ function M.attach(buf, opts)
 	map("x", prefix .. "c", fence.wrap_selection, "Fence selected lines")
 	map("n", prefix .. "x", list.toggle_task, "Toggle task")
 	map("n", prefix .. "t", tables.insert, "Insert table")
+	map("nx", prefix .. "d", function()
+		vim.o.background = vim.o.background == "dark" and "light" or "dark"
+	end, "Toggle light/dark theme")
 	map("n", prefix .. "z", function()
 		if available("ZenMode", "zen-mode.nvim") then
 			require("mochimarkdown.window").toggle_zen()

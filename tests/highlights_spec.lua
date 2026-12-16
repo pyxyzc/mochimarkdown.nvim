@@ -28,6 +28,31 @@ describe("Tokyo Night Markdown", function()
 	vim.cmd.colorscheme("tokyonight")
 	vim.cmd.runtime("plugin/render-markdown.lua")
 
+	it("switches day and night in place without editing the note", function()
+		vim.cmd("new")
+		local buf = vim.api.nvim_get_current_buf()
+		vim.bo.filetype = "markdown"
+		local function keys(input)
+			vim.api.nvim_feedkeys(vim.keycode(input), "mtx", false)
+		end
+		keys("i一段未保存的笔记<Esc>0ll")
+		local view = vim.fn.winsaveview()
+		local tick = vim.b.changedtick
+		local night = hl("MarkdownNormal")
+		for _, style in ipairs({ "day", "night" }) do
+			keys("<leader>md")
+			assert.equals("tokyonight-" .. style, vim.g.colors_name)
+			assert.equals(style == "night", night.bg == hl("MarkdownNormal").bg)
+			assert.equals(buf, vim.api.nvim_get_current_buf())
+			assert.same(view, vim.fn.winsaveview())
+			assert.equals(tick, vim.b.changedtick)
+			assert.is_true(vim.bo.modified)
+		end
+		keys("u")
+		assert.equals("", vim.api.nvim_get_current_line())
+		vim.cmd("bwipeout!")
+	end)
+
 	it("keeps the heading hierarchy legible on both page colors", function()
 		local night = hl("RenderMarkdownH1").fg
 		for _, style in ipairs({ "day", "night" }) do

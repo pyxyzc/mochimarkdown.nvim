@@ -85,6 +85,7 @@ or `u` to undo the whole change.
 | `<leader>mt` | Normal | Insert a two-column table. Use a count to set the number of columns, as in `3<leader>mt`. |
 | `<Tab>` / `<S-Tab>` | Insert | Move to the next or previous cell. Tab in the last cell adds a row. After a list marker, indent or unindent the item. Active snippet jumps take priority. |
 | `<leader>mr` | Normal | Toggle live rendering in the current buffer. Requires render-markdown.nvim. |
+| `<leader>md` | Normal, Visual | Toggle Neovim's `background` between light and dark for the whole session. The active selection stays in place. |
 | `<leader>mz` | Normal | Toggle focus mode. Requires zen-mode.nvim. |
 
 ## Rendering and focus mode
