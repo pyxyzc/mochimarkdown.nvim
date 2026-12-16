@@ -137,14 +137,6 @@ function M.update(buf)
 	end
 end
 
-local function defaults()
-	for group, name in pairs(WINDOW_GROUPS) do
-		if group ~= "NormalNC" then
-			vim.api.nvim_set_hl(0, name, { default = true, link = group })
-		end
-	end
-end
-
 local function refresh()
 	if vim.bo.filetype == "markdown" then
 		M.apply()
@@ -164,9 +156,6 @@ end
 
 function M.setup()
 	local group = vim.api.nvim_create_augroup(GROUP, { clear = true })
-	-- Keep selections visible if another colorscheme is loaded while reading a note.
-	defaults()
-	vim.api.nvim_create_autocmd("ColorScheme", { group = group, callback = defaults })
 	vim.api.nvim_create_autocmd("BufWinEnter", {
 		group = group,
 		callback = function()

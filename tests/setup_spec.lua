@@ -72,20 +72,10 @@ describe("mochimarkdown.setup", function()
 		assert.equals("", vim.fn.maparg(",mx", "n"))
 	end)
 
-	it("keeps the Visual selection when toggling with a custom prefix", function()
-		vim.bo.filetype = "markdown"
+	it("leaves theme control to the editor even with a custom prefix", function()
 		local initial = vim.o.background
-		keys("iabcdef<Esc>0lv2l")
-		local anchor = vim.fn.getpos("v")
-		local cursor = vim.api.nvim_win_get_cursor(0)
-		keys(",md")
-		assert.are_not.equal(initial, vim.o.background)
-		assert.equals("v", vim.fn.mode())
-		assert.same(anchor, vim.fn.getpos("v"))
-		assert.same(cursor, vim.api.nvim_win_get_cursor(0))
-		keys(",md<Esc>")
+		vim.bo.filetype = "markdown"
 		assert.equals(initial, vim.o.background)
-		vim.bo.filetype = "text"
 		assert.equals("", vim.fn.maparg(",md", "x"))
 		assert.equals("", vim.fn.maparg(",md", "n"))
 	end)

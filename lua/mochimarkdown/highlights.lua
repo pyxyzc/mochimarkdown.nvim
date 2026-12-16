@@ -2,38 +2,29 @@
 
 local M = {}
 
--- Keep prose neutral and reserve the accent for navigation and structure.
-local NIGHT = {
-	page = "#1c2027",
-	ink = "#d1d6dc",
-	title = "#f1f3f5",
-	secondary = "#a2adb9",
-	accent = "#90bce4",
-	rule = "#46515f",
-	code = "#242b35",
-	inline = "#b7d9cf",
-	selection = "#394f69",
-}
+local function get(name)
+	return vim.api.nvim_get_hl(0, { name = name, link = false, create = false })
+end
 
-local DAY = {
-	page = "#fcfbf8",
-	ink = "#343a40",
-	title = "#18212b",
-	secondary = "#606b76",
-	accent = "#265f94",
-	rule = "#cbd1d6",
-	code = "#eef0f1",
-	inline = "#286454",
-	selection = "#c4dcf4",
-}
-
--- Tokyo Night calls this for each style, including when reloading a cached theme.
-function M.apply(hl, c)
-	local p = tonumber(c.bg:sub(2, 3), 16) > 127 and DAY or NIGHT
-	hl.MarkdownNormal = { fg = p.ink, bg = p.page }
-	hl.MarkdownEndOfBuffer = { fg = p.page, bg = p.page }
-	hl.MarkdownVisual = { bg = p.selection }
-	hl.MarkdownWinSeparator = { fg = p.rule }
+-- Read the active theme on setup and after each :colorscheme. Preserve a
+-- transparent Normal background and leave other filetypes' captures untouched.
+function M.apply()
+	local normal = get("Normal")
+	local p = {
+		page = normal.bg,
+		ink = normal.fg,
+		title = get("Title").fg or normal.fg,
+		secondary = get("Comment").fg or normal.fg,
+		accent = get("Function").fg or normal.fg,
+		code = get("CursorLine").bg or get("ColorColumn").bg,
+		inline = get("String").fg or normal.fg,
+		selection = get("Visual").bg,
+	}
+	local hl = {}
+	hl.MarkdownNormal = "Normal"
+	hl.MarkdownEndOfBuffer = p.page and { fg = p.page, bg = p.page } or "EndOfBuffer"
+	hl.MarkdownVisual = "Visual"
+	hl.MarkdownWinSeparator = "LineNr"
 
 	-- The renderer derives the title's underline from the H1 background.
 	local headings = { p.title, p.accent, p.title, p.ink, p.ink, p.secondary }
@@ -49,7 +40,7 @@ function M.apply(hl, c)
 	hl["@markup.heading.markdown"] = { fg = p.title, bold = true }
 	hl["@punctuation.special.markdown"] = { fg = p.secondary }
 	hl.RenderMarkdownTableHead = { fg = p.secondary }
-	hl.RenderMarkdownTableRow = { fg = p.rule }
+	hl.RenderMarkdownTableRow = "MarkdownWinSeparator"
 	hl.RenderMarkdownDash = "MarkdownWinSeparator"
 	hl["@markup.quote.markdown"] = { fg = p.secondary }
 	hl.RenderMarkdownQuote = { fg = p.accent }
@@ -60,7 +51,7 @@ function M.apply(hl, c)
 	hl.RenderMarkdownBullet = "@markup.list.markdown"
 	hl.RenderMarkdownUnchecked = "@markup.list.unchecked.markdown"
 	hl.RenderMarkdownChecked = "@markup.list.checked.markdown"
-	hl.RenderMarkdownTodo = { fg = c.yellow }
+	hl.RenderMarkdownTodo = "DiagnosticWarn"
 
 	-- Leave the foreground of fenced code to the injected language.
 	hl["@markup.raw.block.markdown"] = { bg = p.code }
@@ -91,8 +82,16 @@ function M.apply(hl, c)
 	hl.RenderMarkdownInfo = { fg = p.accent, bold = true }
 	hl.RenderMarkdownHint = { fg = p.accent, bold = true }
 	hl.RenderMarkdownSuccess = { fg = p.inline, bold = true }
-	hl.RenderMarkdownWarn = { fg = c.yellow, bold = true }
-	hl.RenderMarkdownError = { fg = c.red, bold = true }
+	hl.RenderMarkdownWarn = { fg = get("DiagnosticWarn").fg, bold = true }
+	hl.RenderMarkdownError = { fg = get("DiagnosticError").fg, bold = true }
+
+	for name, value in pairs(hl) do
+		vim.api.nvim_set_hl(
+			0,
+			name,
+			type(value) == "string" and { link = value } or value
+		)
+	end
 end
 
 return M

@@ -7,59 +7,24 @@ local function hl(name)
 	return vim.api.nvim_get_hl(0, { name = name, link = false })
 end
 
-describe("Tokyo Night Markdown", function()
-	local lazy = vim.fs.joinpath(vim.fn.stdpath("data"), "lazy")
-	for _, name in ipairs({ "tokyonight", "tokyonight.nvim", "render-markdown.nvim" }) do
-		vim.opt.runtimepath:append(vim.fs.joinpath(lazy, name))
-	end
-	if
-		not vim.api.nvim_get_runtime_file("colors/tokyonight.lua", false)[1]
-		or not vim.api.nvim_get_runtime_file("plugin/render-markdown.lua", false)[1]
-	then
-		pending("requires tokyonight.nvim and render-markdown.nvim")
-		return
-	end
-
-	require("tokyonight").setup({
-		style = "night",
-		cache = false,
-		on_highlights = markdown.on_highlights,
-	})
-	vim.cmd.colorscheme("tokyonight")
-	vim.cmd.runtime("plugin/render-markdown.lua")
-
-	it("switches day and night in place without editing the note", function()
+describe("Markdown theme integration", function()
+	it("follows the active theme including transparent backgrounds", function()
 		vim.cmd("new")
-		local buf = vim.api.nvim_get_current_buf()
 		vim.bo.filetype = "markdown"
-		local function keys(input)
-			vim.api.nvim_feedkeys(vim.keycode(input), "mtx", false)
-		end
-		keys("i一段未保存的笔记<Esc>0ll")
-		local view = vim.fn.winsaveview()
-		local tick = vim.b.changedtick
-		local night = hl("MarkdownNormal")
-		for _, style in ipairs({ "day", "night" }) do
-			keys("<leader>md")
-			assert.equals("tokyonight-" .. style, vim.g.colors_name)
-			assert.equals(style == "night", night.bg == hl("MarkdownNormal").bg)
-			assert.equals(buf, vim.api.nvim_get_current_buf())
-			assert.same(view, vim.fn.winsaveview())
-			assert.equals(tick, vim.b.changedtick)
-			assert.is_true(vim.bo.modified)
-		end
-		keys("u")
-		assert.equals("", vim.api.nvim_get_current_line())
-		vim.cmd("bwipeout!")
-	end)
-
-	it("keeps the heading hierarchy legible on both page colors", function()
-		local night = hl("RenderMarkdownH1").fg
-		for _, style in ipairs({ "day", "night" }) do
-			vim.cmd.colorscheme("tokyonight-" .. style)
+		for _, theme in ipairs({
+			{ fg = 0x222222, bg = 0xeeeeee, accent = 0x113366 },
+			{ fg = 0xeeeeee, accent = 0x77aaff },
+		}) do
+			vim.api.nvim_set_hl(0, "Normal", { fg = theme.fg, bg = theme.bg })
+			vim.api.nvim_set_hl(0, "Title", { fg = theme.accent })
+			vim.api.nvim_set_hl(0, "Function", { link = "Title" })
+			vim.api.nvim_exec_autocmds("ColorScheme", { pattern = "test" })
 			local page = hl("MarkdownNormal")
-			assert.equals(style == "night", page.fg > page.bg)
-			assert.equals(page.bg, hl("MarkdownEndOfBuffer").fg)
+			assert.equals(theme.fg, page.fg)
+			assert.equals(theme.bg, page.bg)
+			assert.same(hl("Visual"), hl("MarkdownVisual"))
+			assert.equals(theme.accent, hl("RenderMarkdownH1").fg)
+			assert.equals(theme.accent, hl("RenderMarkdownLink").fg)
 			assert.is_true(hl("RenderMarkdownLink").underline)
 			for level = 1, 6 do
 				local title = hl("@markup.heading." .. level .. ".markdown")
@@ -72,9 +37,20 @@ describe("Tokyo Night Markdown", function()
 					assert.equals(page.bg, hl(marker .. "Bg").bg)
 				end
 			end
-			assert.equals(style == "night", night == hl("RenderMarkdownH1").fg)
 		end
+		vim.cmd.colorscheme("default")
+		vim.cmd("bwipeout!")
 	end)
+end)
+
+describe("Markdown rendering", function()
+	local lazy = vim.fs.joinpath(vim.fn.stdpath("data"), "lazy")
+	vim.opt.runtimepath:append(vim.fs.joinpath(lazy, "render-markdown.nvim"))
+	if not vim.api.nvim_get_runtime_file("plugin/render-markdown.lua", false)[1] then
+		pending("requires render-markdown.nvim")
+		return
+	end
+	vim.cmd.runtime("plugin/render-markdown.lua")
 
 	it("keeps rendered paragraphs stable while navigating in Normal mode", function()
 		local opts = markdown.render_opts()

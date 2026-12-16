@@ -85,7 +85,6 @@ or `u` to undo the whole change.
 | `<leader>mt` | Normal | Insert a two-column table. Use a count to set the number of columns, as in `3<leader>mt`. |
 | `<Tab>` / `<S-Tab>` | Insert | Move to the next or previous cell. Tab in the last cell adds a row. After a list marker, indent or unindent the item. Active snippet jumps take priority. |
 | `<leader>mr` | Normal | Toggle live rendering in the current buffer. Requires render-markdown.nvim. |
-| `<leader>md` | Normal, Visual | Toggle Neovim's `background` between light and dark for the whole session. The active selection stays in place. |
 | `<leader>mz` | Normal | Toggle focus mode. Requires zen-mode.nvim. |
 
 ## Rendering and focus mode
@@ -126,16 +125,10 @@ return {
 }
 ```
 
-If you use [Tokyo Night](https://github.com/folke/tokyonight.nvim), add this callback to your theme configuration
-to keep heading, code, and link colors consistent between the source and rendered views.
-
-```lua
-require("tokyonight").setup({
-	on_highlights = function(hl, colors)
-		require("mochimarkdown").on_highlights(hl, colors)
-	end,
-})
-```
+Markdown follows the editor's current colorscheme. Headings, links, and code blocks
+use Neovim's highlight groups and refresh on `ColorScheme`. You can switch themes
+with `:colorscheme` or your preferred theme manager. If you previously configured
+`require("mochimarkdown").on_highlights`, remove that callback from your theme.
 
 ## Tests
 
@@ -146,7 +139,7 @@ nvim --headless -u tests/minimal_init.lua -l tests/run.lua
 ```
 
 For the full suite, install [plenary.nvim](https://github.com/nvim-lua/plenary.nvim).
-The theme tests also need Tokyo Night and render-markdown.nvim. The focus test needs zen-mode.nvim.
+The rendering tests also need render-markdown.nvim. The focus test needs zen-mode.nvim.
 The test runner looks for plugins in `stdpath("data")/lazy/` by default.
 
 ```sh

@@ -16,6 +16,14 @@ function M.setup(opts)
 
 	local window = require("mochimarkdown.window")
 	window.setup()
+	local group = vim.api.nvim_create_augroup("MochiMarkdown", { clear = true })
+	local highlights = require("mochimarkdown.highlights")
+	highlights.apply()
+	vim.api.nvim_create_autocmd(
+		"ColorScheme",
+		{ group = group, callback = highlights.apply }
+	)
+
 	local function attach(buf)
 		if not vim.b[buf].mochimarkdown_attached then
 			require("mochimarkdown.keymaps").attach(buf, opts)
@@ -24,7 +32,7 @@ function M.setup(opts)
 	end
 
 	vim.api.nvim_create_autocmd("FileType", {
-		group = vim.api.nvim_create_augroup("MochiMarkdown", { clear = true }),
+		group = group,
 		pattern = "markdown",
 		callback = function(event)
 			attach(event.buf)
@@ -42,10 +50,6 @@ function M.setup(opts)
 end
 
 -- Keep optional integrations on their own load schedules.
-function M.on_highlights(hl, colors)
-	require("mochimarkdown.highlights").apply(hl, colors)
-end
-
 function M.render_opts()
 	return require("mochimarkdown.integrations").render_opts()
 end
